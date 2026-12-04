@@ -1,0 +1,135 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}طلبات الكفالة{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>طلبات الكفالة</h1>
+    <p>عرض ومتابعة طلبات كفالة الأيتام</p>
+
+    {% if request.user.role == 'SPONSOR' or not request.user.is_authenticated %}
+        <a href="{% url 'request_create' %}" class="add-button">
+            + تقديم طلب كفالة
+        </a>
+    {% endif %}
+</div>
+
+<div class="stat-card">
+
+    <table>
+        <thead>
+            <tr>
+                <th>رقم الطلب</th>
+                <th>مقدم الطلب</th>
+                <th>رقم الهاتف</th>
+                <th>الجمعية</th>
+                <th>اليتيم</th>
+                <th>المبلغ الشهري</th>
+                <th>تاريخ الطلب</th>
+                <th>الحالة</th>
+
+                {% if request.user.role == 'SPONSORSHIP_Staff' %}
+                    <th>الإجراءات</th>
+                {% endif %}
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for item in requests %}
+
+            <tr>
+                <td>{{ item.request_number }}</td>
+
+                <td>{{ item.applicant_name }}</td>
+
+                <td>{{ item.applicant_phone }}</td>
+
+                <td>{{ item.organization.name }}</td>
+
+                <td>
+                    {% if item.orphan %}
+                        {{ item.orphan.full_name }}
+                    {% else %}
+                        غير محدد
+                    {% endif %}
+                </td>
+
+                <td>{{ item.monthly_amount }} جنيه</td>
+
+                <td>{{ item.request_date|date:"Y-m-d" }}</td>
+
+                <td>{{ item.get_status_display }}</td>
+
+                {% if request.user.role == 'SPONSORSHIP_Staff' %}
+                <td>
+
+                    {% if item.status == 'PENDING' %}
+
+                        <form method="POST"
+                              action="{% url 'request_update_status' item.pk 'APPROVED' %}"
+                              style="display:inline;">
+
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                    class="add-button"
+                                    onclick="return confirm('هل أنت متأكد من قبول طلب الكفالة؟');">
+                                قبول
+                            </button>
+                        </form>
+
+                        <form method="POST"
+                              action="{% url 'request_update_status' item.pk 'REJECTED' %}"
+                              style="display:inline;">
+
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                    style="background:#dc3545; color:white; border:0; padding:8px 12px; border-radius:5px;"
+                                    onclick="return confirm('هل أنت متأكد من رفض طلب الكفالة؟');">
+                                رفض
+                            </button>
+                        </form>
+
+                    {% elif item.status == 'APPROVED' %}
+
+                        <span style="color:#198754;">
+                            تم قبول الطلب وإنشاء الكفالة
+                        </span>
+
+                    {% elif item.status == 'REJECTED' %}
+
+                        <span style="color:#dc3545;">
+                            تم رفض الطلب
+                        </span>
+
+                    {% elif item.status == 'CANCELLED' %}
+
+                        <span>طلب ملغي</span>
+
+                    {% endif %}
+
+                </td>
+                {% endif %}
+
+            </tr>
+
+            {% empty %}
+
+            <tr>
+                <td colspan="{% if request.user.role == 'SPONSORSHIP_Staff' %}9{% else %}8{% endif %}">
+                    لا توجد طلبات كفالة حالياً.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+    </table>
+
+</div>
+
+{% endblock %}

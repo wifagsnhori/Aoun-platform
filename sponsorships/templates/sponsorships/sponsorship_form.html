@@ -1,0 +1,78 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}تعديل بيانات الكفالة{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>تعديل بيانات الكفالة</h1>
+    <p>عرض بيانات الكفالة وتحديث المعلومات</p>
+</div>
+
+<div class="stat-card">
+
+    {% if sponsorship %}
+
+        <h3 style="margin-bottom:20px;">بيانات الكفيل</h3>
+
+        {% if sponsorship.sponsor %}
+            <p>
+                <strong>اسم الكفيل:</strong>
+                {{ sponsorship.sponsor.full_name }}
+            </p>
+
+            <p>
+                <strong>رقم الهاتف:</strong>
+                {{ sponsorship.sponsor.phone }}
+            </p>
+
+            <p>
+                <strong>البريد الإلكتروني:</strong>
+                {{ sponsorship.sponsor.email|default:"غير مسجل" }}
+            </p>
+        {% else %}
+            <p>لا توجد بيانات كفيل مرتبطة بهذه الكفالة.</p>
+        {% endif %}
+
+        <hr style="margin:20px 0;">
+
+        <h3 style="margin-bottom:20px;">بيانات الكفالة</h3>
+
+        <p>
+            <strong>الجمعية:</strong>
+            {{ sponsorship.organization.name }}
+        </p>
+
+        <p>
+            <strong>اليتيم:</strong>
+            {{ sponsorship.orphan.full_name }}
+        </p>
+
+        <p>
+            <strong>حالة الكفالة:</strong>
+            {{ sponsorship.get_status_display }}
+        </p>
+
+        <hr style="margin:20px 0;">
+
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit" class="add-button">
+            حفظ التعديلات
+        </button>
+
+        <a href="{% url 'sponsorship_list' %}">
+            إلغاء
+        </a>
+    </form>
+
+</div>
+
+{% endblock %}
+

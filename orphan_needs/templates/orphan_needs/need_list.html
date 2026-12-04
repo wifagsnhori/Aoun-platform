@@ -1,0 +1,109 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}احتياجات الأيتام{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+
+    <h1>احتياجات الأيتام</h1>
+
+    <p>عرض ومتابعة احتياجات الأيتام</p>
+
+    {% if request.user.role == 'ORPHAN_STAFF' %}
+        <a href="{% url 'need_create' %}" class="add-button">
+            + تسجيل احتياج جديد
+        </a>
+    {% endif %}
+
+</div>
+
+<div class="stat-card">
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>الجمعية</th>
+                <th>اليتيم</th>
+                <th>نوع الاحتياج</th>
+                <th>الوصف</th>
+                <th>التكلفة التقديرية</th>
+                <th>الحالة</th>
+
+                {% if request.user.role == 'ORPHAN_STAFF' %}
+                    <th>الإجراءات</th>
+                {% endif %}
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for item in needs %}
+
+            <tr>
+
+                <td>{{ item.orphan.organization.name }}</td>
+
+                <td>{{ item.orphan.full_name }}</td>
+
+                <td>{{ item.get_category_display }}</td>
+
+                <td>{{ item.description }}</td>
+
+                <td>
+                    {% if item.estimated_cost %}
+                        {{ item.estimated_cost }}
+                    {% else %}
+                        غير محددة
+                    {% endif %}
+                </td>
+
+                <td>{{ item.get_status_display }}</td>
+
+                {% if request.user.role == 'ORPHAN_STAFF' %}
+                <td>
+
+                    <a href="{% url 'need_update' item.pk %}">
+                        تعديل
+                    </a>
+
+                    {% if item.status == 'PENDING' %}
+
+                        <form method="POST"
+                              action="{% url 'need_provide' item.pk %}">
+
+                            {% csrf_token %}
+
+                            <button type="submit">
+                                تأكيد توفير الاحتياج
+                            </button>
+
+                        </form>
+
+                    {% endif %}
+
+                </td>
+                {% endif %}
+
+            </tr>
+
+            {% empty %}
+
+            <tr>
+                <td colspan="{% if request.user.role == 'ORPHAN_STAFF' %}7{% else %}6{% endif %}">
+                    لا توجد احتياجات مسجلة حالياً
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}
+

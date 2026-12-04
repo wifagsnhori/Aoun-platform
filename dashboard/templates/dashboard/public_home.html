@@ -1,0 +1,877 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عون | منصة كفالة الأيتام</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: "Cairo", Tahoma, Arial, sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            scroll-padding-top: 90px;
+        }
+
+        body {
+            margin: 0;
+            background: #f5f5ef;
+            color: #263d36;
+        }
+
+        /* =========================
+           شريط التنقل الثابت
+        ========================= */
+
+        .navbar {
+            width: 100%;
+            min-height: 75px;
+            padding: 12px 4%;
+            background: linear-gradient(110deg, #1c616f, #1c616f);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            position: sticky;
+            top: 0;
+            z-index: 9999;
+            box-shadow: 0 3px 15px rgba(0,0,0,.18);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .logo-name {
+            color: #f0d99e;
+        }
+
+        .logo-img {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: white;
+            padding: 2px;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 22px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+            transition: .3s;
+        }
+
+        .nav-links a:hover {
+            color: #f0d99e;
+        }
+
+        .nav-links .login-btn {
+            background: #d6b66b;
+            color: #173d34;
+            padding: 10px 20px;
+            border-radius: 25px;
+        }
+
+        .nav-links form {
+            margin: 0;
+        }
+
+        .logout {
+            background: transparent;
+            color: white;
+            border: none;
+            outline: none;
+            box-shadow: none;
+            border-radius: 22px;
+            padding: 9px 16px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        /* =========================
+           القسم الرئيسي والصورة
+        ========================= */
+
+        .hero {
+            width: 100%;
+            min-height: 38vw;
+            padding: 0 7%;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            position: relative;
+            overflow: hidden;
+            background-image: url("{% static 'images/awn-hands.png' %}");
+            background-size: 100% 100%;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        /* =========================
+           عناوين الأقسام
+        ========================= */
+
+        .section-title {
+            color: #123d35;
+            text-align: center;
+            font-size: 30px;
+            font-weight: 800;
+            margin-bottom: 15px;
+        }
+
+        .section-title span {
+            color: #477e6d;
+        }
+
+        .section-description {
+            color: #82928a;
+            text-align: center;
+            max-width: 750px;
+            margin: 0 auto 35px;
+            line-height: 2;
+        }
+
+        /* =========================
+           عن المنصة
+        ========================= */
+
+        .about {
+            background: white;
+            text-align: center;
+            padding: 75px 8%;
+        }
+
+        .about-description {
+            max-width: 900px;
+            margin: auto;
+            color: #52665c;
+            font-size: 16px;
+            line-height: 2.3;
+        }
+
+        /* =========================
+           الخدمات والإحصائيات والجمعيات
+        ========================= */
+
+        .services,
+        .statistics,
+        .organizations {
+            padding: 75px 8%;
+        }
+
+        .services {
+            background: #f5f5ef;
+        }
+
+        .statistics {
+            background: #edf4ef;
+        }
+
+        .organizations {
+            background: white;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 22px;
+        }
+
+        .card {
+            background: white;
+            padding: 28px 20px;
+            border: 1px solid #e5eae3;
+            border-bottom: 4px solid #d6b66b;
+            border-radius: 17px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(23,76,67,.06);
+            transition: .3s;
+        }
+
+        .card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 10px 25px rgba(23,76,67,.12);
+        }
+
+        .card .icon {
+            width: 65px;
+            height: 65px;
+            margin: 0 auto 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 17px;
+            background: #eaf3ee;
+            font-size: 30px;
+        }
+
+        .card h3 {
+            color: #174c43;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .card p {
+            color: #718580;
+            font-size: 14px;
+            line-height: 2;
+        }
+
+        .stat-number {
+            color: #174c43;
+            font-size: 34px;
+            font-weight: 800;
+        }
+
+        /* =========================
+           الذكاء الاصطناعي
+        ========================= */
+
+        .ai-wrapper {
+            padding: 65px 8%;
+            background: white;
+        }
+
+        .ai-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            align-items: center;
+            gap: 30px;
+            padding: 42px;
+            border-radius: 22px;
+            background: linear-gradient(110deg, #1c616f, #1c616f);
+            color: white;
+            box-shadow: 0 10px 30px rgba(23,76,67,.13);
+        }
+
+        .ai-section h2 {
+            color: #f0d99e;
+            font-size: 25px;
+            margin-bottom: 15px;
+        }
+
+        .ai-section p {
+            color: white;
+            line-height: 2.2;
+            font-size: 15px;
+        }
+
+        .ai-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .ai-list li {
+            background: rgba(255,255,255,.12);
+            color: white;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            line-height: 2;
+        }
+
+        .ai-list li b {
+            color: #f0d99e;
+        }
+
+        /* =========================
+           رسالتنا وهدفنا ورؤيتنا - قسم براهو
+        ========================= */
+
+        .mission-section {
+            padding: 75px 8%;
+            background: #f5f5ef;
+            text-align: center;
+        }
+
+        .mission-cards {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 22px;
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .mission-card {
+            background: white;
+            padding: 32px 24px;
+            border: 1px solid #e5eae3;
+            border-bottom: 4px solid #d6b66b;
+            border-radius: 17px;
+            box-shadow: 0 5px 20px rgba(23,76,67,.06);
+            transition: .3s;
+        }
+
+        .mission-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 10px 25px rgba(23,76,67,.12);
+        }
+
+        .mission-card .icon {
+            width: 65px;
+            height: 65px;
+            margin: 0 auto 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 17px;
+            background: #eaf3ee;
+            font-size: 30px;
+        }
+
+        .mission-card h3 {
+            color: #174c43;
+            font-size: 20px;
+            margin-bottom: 12px;
+        }
+
+        .mission-card p {
+            color: #718580;
+            font-size: 14px;
+            line-height: 2.2;
+            margin: 0;
+        }
+
+        /* =========================
+           التواصل
+        ========================= */
+
+        .contact-section {
+            padding: 75px 8%;
+            background: white;
+            text-align: center;
+        }
+
+        .contact-box {
+            max-width: 1100px;
+            margin: auto;
+            padding: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        .contact-box h2 {
+            color: #123d35;
+            font-size: 29px;
+            margin: 10px 0;
+        }
+
+        .contact-description {
+            color: #82928a;
+            line-height: 2;
+            margin-bottom: 30px;
+        }
+
+        .contact-cards {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .contact-card {
+            display: block;
+            padding: 28px 18px;
+            color: #263d36;
+            background: #f5f5ef;
+            border: 1px solid #e5eae3;
+            border-bottom: 4px solid #d6b66b;
+            border-radius: 17px;
+            box-shadow: 0 5px 20px rgba(23,76,67,.06);
+            text-decoration: none;
+            transition: .3s;
+        }
+
+        .contact-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(23,76,67,.12);
+        }
+
+        .contact-card .icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 14px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            background: white;
+            font-size: 26px;
+        }
+
+        .contact-card h3 {
+            color: #174c43;
+            margin-bottom: 8px;
+            font-size: 17px;
+        }
+
+        .contact-card p {
+            color: #174c43;
+            font-weight: bold;
+            line-height: 1.8;
+            margin: 0;
+            direction: ltr;
+        }
+
+        .contact-card p.ar {
+            direction: rtl;
+        }
+
+        /* =========================
+           التذييل
+        ========================= */
+
+        footer {
+            padding: 28px 15px;
+            background: linear-gradient(110deg, #1c616f, #1c616f);
+            color: white;
+            text-align: center;
+            line-height: 2.2;
+        }
+
+        footer span {
+            color: #f0d99e;
+        }
+
+        /* =========================
+           الشاشات المتوسطة
+        ========================= */
+
+        @media (max-width: 1000px) {
+            .navbar {
+                flex-direction: column;
+                padding: 15px 4%;
+            }
+
+            .nav-links {
+                justify-content: center;
+            }
+
+            .ai-section {
+                grid-template-columns: 1fr;
+            }
+
+            .mission-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .contact-cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        /* =========================
+           الهواتف
+        ========================= */
+
+        @media (max-width: 650px) {
+            .navbar {
+                padding: 12px 4%;
+            }
+
+            .nav-links {
+                gap: 10px;
+            }
+
+            .nav-links a {
+                font-size: 11px;
+            }
+
+            .hero {
+                min-height: 60vw;
+                padding: 0 5%;
+                background-size: 100% 100%;
+            }
+
+            .about,
+            .services,
+            .statistics,
+            .organizations,
+            .ai-wrapper,
+            .mission-section,
+            .contact-section {
+                padding: 48px 5%;
+            }
+
+            .section-title {
+                font-size: 25px;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            .ai-section {
+                padding: 25px 18px;
+            }
+
+            .mission-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .contact-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+        /* روابط بطاقات الجمعيات */
+.organization-card-link {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+}
+
+.organization-card {
+    height: 100%;
+    cursor: pointer;
+    background: #12424e;
+    border: 1px solid #1c616f;
+    border-radius: 18px;
+    padding: 25px;
+    transition: all 0.3s ease;
+    box-shadow: 0 5px 15px rgba(15, 53, 64, 0.12);
+}
+
+.organization-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(18, 66, 78, 0.12);
+}
+.organization-card h3{
+    color: #ffffff;
+    font-weight: 70;
+}
+.organization-card p{
+    color: #dce9e9;
+    line-height: 1.9;
+}
+.organization-card.icon{
+    color: #d6b66b;
+}
+.organization-visit {
+    display: inline-block;
+    margin-top: 15px;
+    padding: 9px 18px;
+    background: #d6b66b;
+    color: #0f3540;
+    border-radius: 22px;
+    font-size: 13px;
+    font-weight: bold;
+    transition: all 0.3s ease;
+}
+
+.organization-card:hover  {
+    transform: translateY(-6px);
+    background: #0f3540;
+    border-color: #d6b66b;
+    box-shadow: 0 12px 25px rgba(15, 53, 64, 0.2);
+}
+.organization-card:hover .organization-visit{
+    background: #ffffff;
+    color: #12424e;
+}
+
+
+    </style>
+</head>
+
+<body>
+
+    <!-- شريط التنقل -->
+    <nav class="navbar">
+        <div class="logo">
+            <img src="{% static 'images/awn-hands.png' %}" class="logo-img" alt="عون">
+            <span class="logo-name">عون</span>
+        </div>
+
+        <div class="nav-links">
+            <a href="#home">الرئيسية</a>
+            <a href="#about">عن المنصة</a>
+            <a href="#services">خدماتنا</a>
+            <a href="#ai">الذكاء الاصطناعي</a>
+            <a href="#organizations">الجمعيات</a>
+            <a href="#contact">تواصل معنا</a>
+            <a href="{% url 'request_create' %}">أكفل يتيم</a>
+            <a href="{% url 'request_track' %}">متابعة طلب كفالة</a>
+
+            {% if user.is_authenticated %}
+                <a href="{% url 'home' %}" class="nav-links">لوحة التحكم</a>
+
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout">تسجيل الخروج</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}" class="nav-links">تسجيل الدخول</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- القسم الرئيسي -->
+    <section class="hero" id="home">
+    </section>
+
+    <!-- عن المنصة -->
+    <section class="about" id="about">
+        <h2 class="section-title">عن <span>منصة عون</span></h2>
+
+       
+        <p class="about-description">
+            منصة عون هي منصة إلكترونية ذكية تهدف إلى تسهيل إدارة كفالة الأيتام
+            وتنظيم العلاقة بين الجمعيات الخيرية والكفلاء، من خلال توفير بيئة
+            موحدة لإدارة بيانات الأيتام وطلبات الكفالة والكفلاء والمدفوعات،
+            مع الاستفادة من تقنيات الذكاء الاصطناعي في تحليل البيانات وتقديم
+            مؤشرات تساعد المسؤولين على اتخاذ قرارات أكثر فاعلية.
+        </p>
+    </section>
+
+    <!-- الخدمات -->
+    <section class="services" id="services">
+        <h2 class="section-title">خدمات <span>المنصة</span></h2>
+
+        <p class="section-description">
+            مجموعة من الخدمات التي تساعد على تنظيم أعمال الكفالة ومتابعتها.
+        </p>
+
+        <div class="cards">
+            <div class="card">
+                <div class="icon">👧</div>
+                <h3>إدارة الأيتام</h3>
+                <p>تسجيل بيانات الأيتام وتنظيم ملفاتهم ومتابعة حالتهم واحتياجاتهم.</p>
+            </div>
+
+            <div class="card">
+                <div class="icon">🤝</div>
+                <h3>إدارة الكفالات</h3>
+                <p>تنظيم طلبات الكفالة وربط كل يتيم بكفيله ومتابعة حالة الكفالة.</p>
+            </div>
+
+            <div class="card">
+                <div class="icon">💳</div>
+                <h3>إدارة المدفوعات</h3>
+                <p>تسجيل مدفوعات الكفالة ومراجعة الإيصالات ومتابعة عمليات السداد.</p>
+            </div>
+
+            <div class="card">
+                <div class="icon">📊</div>
+                <h3>التقارير والإحصائيات</h3>
+                <p>عرض تقارير وإحصائيات تساعد الجمعيات على متابعة أعمالها.</p>
+            </div>
+
+            <div class="card">
+                <div class="icon">🔔</div>
+                <h3>الإشعارات</h3>
+                <p>إرسال التنبيهات والإشعارات لمتابعة الطلبات والكفالات والمدفوعات.</p>
+            </div>
+
+            <div class="card">
+                <div class="icon">🧠</div>
+                <h3>التحليل الذكي</h3>
+                <p>الاستفادة من الذكاء الاصطناعي في تحليل البيانات وتقديم التوصيات.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- الذكاء الاصطناعي -->
+    <section class="ai-wrapper" id="ai">
+        <div class="ai-section">
+            <div>
+                <h2>الذكاء الاصطناعي في خدمة الأيتام</h2>
+
+                <p>
+                    توظف منصة عون تقنيات الذكاء الاصطناعي لتحليل البيانات
+                    وتقديم مؤشرات وتوصيات تساعد العاملين في الجمعيات على
+                    تحسين إدارة الكفالات وتحديد الأولويات.
+                    ويظل القرار النهائي دائماً بيد الموظف أو المسؤول المختص.
+                </p>
+            </div>
+
+            <div>
+                <ul class="ai-list">
+                    <li><b>تصنيف الحالات:</b> المساعدة في تحديد مستويات احتياج الأيتام.</li>
+                    <li><b>التنبؤ بالاحتياجات:</b> تقديم مؤشرات حول الاحتياجات المتوقعة.</li>
+                    <li><b>المطابقة الذكية:</b> اقتراح الأيتام المناسبين  للكفلاء.</li>
+                    <li><b>دعم اتخاذ القرار:</b> عرض نتائج التحليل للمراجعة والاعتماد من المسؤولين.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- الإحصائيات -->
+    <section class="statistics">
+        <h2 class="section-title">عون <span>بالأرقام</span></h2>
+
+        <p class="section-description">
+            مؤشرات توضح حجم العمل داخل المنصة.
+        </p>
+
+        <div class="cards">
+            <div class="card">
+                <div class="icon">🏢</div>
+                <h3>الجمعيات المسجلة</h3>
+                <div class="stat-number">{{ organizations_count|default:0 }}</div>
+            </div>
+
+            <div class="card">
+                <div class="icon">👧</div>
+                <h3>الأيتام المسجلون</h3>
+                <div class="stat-number">{{ orphans_count|default:0 }}</div>
+            </div>
+
+            <div class="card">
+                <div class="icon">🤝</div>
+                <h3>الكفلاء</h3>
+                <div class="stat-number">{{ sponsors_count|default:0 }}</div>
+            </div>
+
+            <div class="card">
+                <div class="icon">💛</div>
+                <h3>الكفالات النشطة</h3>
+                <div class="stat-number">{{ active_sponsorships|default:0 }}</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- الجمعيات -->
+    <section class="organizations" id="organizations">
+        <h2 class="section-title">الجمعيات <span>المشاركة</span></h2>
+
+        <p class="section-description">
+            نعمل على توفير بيئة موحدة تساعد الجمعيات على إدارة برامج كفالة الأيتام.
+        </p>
+
+        <div class="cards">
+            {% for organization in organizations %}
+            <a href="{% url 'organization_public_page' organization.slug %}" class="organization-card-link">
+                <div class="organization-card">
+                    <h3>🏢 {{ organization.name }}</h3>
+
+                    {% if organization.description %}
+                        <p>{{ organization.description }}</p>
+                        {% endif %}
+                        <p>  عدد الأيتام النشطين{{ organization.orphan_count|default:0 }} </p>
+<span class="organization-visit">زيارة صفحة الجمعية </span>  
+              </div>
+            </a>
+            {% empty %}
+                <div class="card">
+                    <div class="icon">🤝</div>
+                    <h3>معاً من أجل الأيتام</h3>
+                    <p>
+                        تسعى منصة عون إلى التعاون مع الجمعيات الخيرية
+                        لتطوير خدمات كفالة الأيتام.
+                    </p>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- رسالتنا وهدفنا ورؤيتنا - قسم براهو -->
+    <section class="mission-section">
+<h3>
+        <p class="section-description">
+            مبادئ نعمل بها من أجل مستقبل أفضل للأيتام.
+        </p>
+    </h3>
+        <div class="mission-cards">
+            <div class="mission-card">
+                <div class="icon">💛</div>
+                <h3>رسالتنا</h3>
+                <p>
+                    تسهيل كفالة الأيتام وتنظيمها بصورة شفافة وموثوقة،
+                    وربط الكفلاء بالجمعيات والأيتام بطريقة سهلة وآمنة
+                    تضمن وصول الدعم لمستحقيه.
+                </p>
+            </div>
+
+            <div class="mission-card">
+                <div class="icon">🎯</div>
+                <h3>هدفنا</h3>
+                <p>
+                    توفير منصة ذكية وموحدة لإدارة بيانات الأيتام وطلبات الكفالة
+                    والمدفوعات، ومساعدة الجمعيات على متابعة أعمالها
+                    واتخاذ قرارات أفضل.
+                </p>
+            </div>
+
+            <div class="mission-card">
+                <div class="icon">🌟</div>
+                <h3>رؤيتنا</h3>
+                <p>
+                    أن نكون المنصة الأولى في السودان لكفالة الأيتام،
+                    حيث لا يبقى يتيم دون كفالة، ويحصل كل يتيم
+                    على الرعاية والدعم الذي يستحقه.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- التواصل -->
+    <section class="contact-section" id="contact">
+        <div class="contact-box">
+            <h2 class="section-title">تواصل <span>معنا</span></h2>
+
+            <p class="contact-description">
+                نسعد بتواصلكم واستفساراتكم حول منصة عون وخدماتها.
+            </p>
+
+            <div class="contact-cards">
+                <a href="tel:0998177665543" class="contact-card">
+                    <div class="icon">📞</div>
+                    <h3>المكالمات</h3>
+                    <p>0998177665543</p>
+                </a>
+
+                <a href="https://wa.me/249998177665543" target="_blank" class="contact-card">
+                    <div class="icon">💬</div>
+                    <h3>الواتساب</h3>
+                    <p>0998177665543</p>
+                </a>
+
+                <a href="mailto:awn@gmail.com" class="contact-card">
+                    <div class="icon">✉️</div>
+                    <h3>البريد الإلكتروني</h3>
+                    <p>awn@gmail.com</p>
+                </a>
+
+                <div class="contact-card">
+                    <div class="icon">📍</div>
+                    <h3>الموقع</h3>
+                    <p class="ar">ولاية الخرطوم - السودان</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- التذييل -->
+    <footer>
+        <p>
+            جميع الحقوق محفوظة ©
+            <span>منصة عون</span>
+        </p>
+        <p>معاً من أجل مستقبل أفضل للأيتام</p>
+    </footer>
+
+</body>
+</html>
+

@@ -1,0 +1,101 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}
+إدارة الأيتام
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+
+    <h1>إدارة الأيتام</h1>
+
+    <p>عرض بيانات الأيتام المسجلين في المنصة</p>
+
+    {% if request.user.role == 'ORPHAN_STAFF' %}
+        <a href="{% url 'orphan_create' %}" class="add-button">
+            + تسجيل يتيم جديد
+        </a>
+    {% endif %}
+
+</div>
+
+<div class="statistc-card">
+
+    <h3>الأيتام المسجلون</h3>
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>اسم اليتيم</th>
+                <th>الجمعية</th>
+                <th>تاريخ الميلاد</th>
+                <th>النوع</th>
+                <th>اسم ولي الأمر</th>
+                <th>رقم الهاتف</th>
+                <th>الحالة</th>
+
+                {% if request.user.role == 'ORPHAN_STAFF' %}
+                    <th>الإجراءات</th>
+                {% endif %}
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for orphan in orphans %}
+
+            <tr>
+
+                <td>{{ orphan.full_name }}</td>
+                <td>{{ orphan.organization }}</td>
+                <td>{{ orphan.date_of_birth }}</td>
+                <td>{{ orphan.get_gender_display }}</td>
+                <td>{{ orphan.guardian_name }}</td>
+                <td>{{ orphan.guardian_phone }}</td>
+                <td>{{ orphan.get_status_display }}</td>
+
+                {% if request.user.role == 'ORPHAN_STAFF' %}
+                <td>
+
+                    <a href="{% url 'orphan_update' orphan.pk %}">
+                        تعديل
+                    </a>
+
+                    <form method="POST"
+                          action="{% url 'orphan_deactivate' orphan.pk %}"
+                          style="display:inline;">
+
+                        {% csrf_token %}
+
+                        <button type="submit"
+                            onclick="return confirm('هل أنت متأكد من إيقاف اليتيم؟')">
+                            إيقاف
+                        </button>
+
+                    </form>
+
+                </td>
+                {% endif %}
+
+            </tr>
+
+            {% empty %}
+            <tr>
+                <td colspan="{% if request.user.role == 'ORPHAN_STAFF' %}8{% else %}7{% endif %}">
+                    لا يوجد أيتام مسجلون حالياً.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}
+

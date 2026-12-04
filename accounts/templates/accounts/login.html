@@ -1,0 +1,168 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>تسجيل الدخول | عون</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Tahoma, Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #12424e, #1c616f);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .login-container {
+            background: white;
+            width: 100%;
+            max-width: 420px;
+            padding: 40px 35px;
+            border-radius: 15px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.2);
+        }
+
+        .logo {
+            text-align: center;
+            font-size: 42px;
+            font-weight: bold;
+            color: #12424e;
+            margin-bottom: 8px;
+        }
+
+        .logo span {
+            color: #d6b66b;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            margin-bottom: 30px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #12424e;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #12424e;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #ddd;
+            border-radius: 7px;
+            margin-bottom: 20px;
+            outline: none;
+            font-size: 15px;
+        }
+
+        input:focus {
+            border-color: #1c616f;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #1c616f;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 17px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #d6b66b;
+            color: #12424e;
+        }
+
+        .messages {
+            color: #b42318;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .back-home {
+            display: block;
+            text-align: center;
+            margin-top: 22px;
+            color: #12424e;
+            text-decoration: none;
+        }
+
+        .back-home:hover {
+            color: #d6b66b;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="login-container">
+
+    
+    <div class="logo">عـون</div>
+
+    <p class="subtitle">
+        منصة ذكية لإدارة كفالة الأيتام
+    </p>
+
+    <h2>تسجيل الدخول</h2>
+
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <label>اسم المستخدم</label>
+        {{ form.username }}
+
+        {% if form.username.errors %}
+            <div class="messages">{{ form.username.errors }}</div>
+        {% endif %}
+
+        <label>كلمة المرور</label>
+        {{ form.password }}
+
+        {% if form.password.errors %}
+            <div class="messages">{{ form.password.errors }}</div>
+        {% endif %}
+
+        <button type="submit">دخول</button>
+
+    </form>
+
+    <a href="{% url 'public_home' %}" class="back-home">
+        العودة إلى الصفحة الرئيسية
+    </a>
+
+</div>
+
+</body>
+</html>
+

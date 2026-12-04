@@ -1,0 +1,125 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}إنشاء إشعار جديد{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>إنشاء إشعار جديد</h1>
+    <p>إرسال إشعارات مستخدمي منصة عون</p>
+</div>
+
+<div class="stat-card">
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label for="{{ form.recipient_scope.id_for_label }}">
+                {{ form.recipient_scope.label }}
+            </label>
+
+            {{ form.recipient_scope }}
+
+            {% for error in form.recipient_scope.errors %}
+                <p class="error-message">{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="form-group" id="recipient-field">
+            <label for="{{ form.user.id_for_label }}">
+                {{ form.user.label }}
+            </label>
+
+            {{ form.user }}
+
+            {% for error in form.user.errors %}
+                <p class="error-message">{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.title.id_for_label }}">
+                {{ form.title.label }}
+            </label>
+
+            {{ form.title }}
+
+            {% for error in form.title.errors %}
+                <p class="error-message">{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.message.id_for_label }}">
+                {{ form.message.label }}
+            </label>
+
+            {{ form.message }}
+
+            {% for error in form.message.errors %}
+                <p class="error-message">{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.notification_type.id_for_label }}">
+                {{ form.notification_type.label }}
+            </label>
+
+            {{ form.notification_type }}
+
+            {% for error in form.notification_type.errors %}
+                <p class="error-message">{{ error }}</p>
+            {% endfor %}
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                إرسال الإشعار
+            </button>
+
+            <a href="{% url 'notification_list' %}" class="btn btn-secondary">
+                إلغاء
+            </a>
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const scopeField = document.getElementById(
+        '{{ form.recipient_scope.id_for_label }}'
+    );
+
+    const recipientField = document.getElementById(
+        'recipient-field'
+    );
+
+    function updateRecipientField() {
+
+        const scope = scopeField.value;
+
+        if (
+            scope === 'ALL' ||
+            scope === 'ALL_PLATFORM' ||
+            scope === 'ALL_MANAGERS'
+        ) {
+            recipientField.style.display = 'none';
+        } else {
+            recipientField.style.display = 'block';
+        }
+    }
+
+    scopeField.addEventListener('change', updateRecipientField);
+
+    updateRecipientField();
+
+});
+</script>
+
+{% endblock %}

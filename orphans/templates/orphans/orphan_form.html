@@ -1,0 +1,28 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}
+بيانات اليتيم
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>تسجيل بيانات اليتيم</h1>
+    <p>إدخال أو تعديل بيانات اليتيم</p>
+</div>
+<div class="statistic-card">
+    <form method="POST">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">
+            حفظ البيانات
+        </button>
+        <a href="{% url 'orphan_list' %}">
+            إلغاء
+        </a>
+    </form>
+</div>
+{% endblock %}
+
+

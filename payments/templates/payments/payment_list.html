@@ -1,0 +1,85 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}إدارة المدفوعات{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>إدارة المدفوعات</h1>
+    <p>عرض ومتابعة مدفوعات الكفالات</p>
+
+    {% if request.user.role == 'ACCOUNTANT' %}
+        <a href="{% url 'payment_create' %}" class="add-button">
+            + تسجيل دفعة جديدة
+        </a>
+    {% endif %}
+</div>
+
+<div class="stat-card">
+
+    <table>
+        <thead>
+            <tr>
+                <th>الجمعية</th>
+                <th>الكفالة</th>
+                <th>المبلغ</th>
+                <th>تاريخ الدفع</th>
+                <th>طريقة الدفع</th>
+                <th>الحالة</th>
+
+                {% if request.user.role == 'ACCOUNTANT' %}
+                    <th>الإجراءات</th>
+                {% endif %}
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for item in payments %}
+            <tr>
+                <td>{{ item.organization.name }}</td>
+                <td>{{ item.sponsorship }}</td>
+                <td>{{ item.amount }}</td>
+                <td>{{ item.payment_date|date:"Y-m-d" }}</td>
+                <td>{{ item.get_payment_method_display }}</td>
+                <td>{{ item.get_status_display }}</td>
+
+                {% if request.user.role == 'ACCOUNTANT' %}
+                <td>
+                    <a href="{% url 'payment_update' item.pk %}">
+                        تعديل
+                    </a>
+
+                    {% if item.status == 'PENDING' %}
+                        <form method="POST" action="{% url 'payment_complete' item.pk %}">
+                            {% csrf_token %}
+                            <button type="submit">
+                                تأكيد الاستلام
+                            </button>
+                        </form>
+
+                        <form method="POST" action="{% url 'payment_failed' item.pk %}">
+                            {% csrf_token %}
+                            <button type="submit">
+                                تسجيل غير ناجحة
+                            </button>
+                        </form>
+                    {% endif %}
+                </td>
+                {% endif %}
+            </tr>
+
+            {% empty %}
+            <tr>
+                <td colspan="{% if request.user.role == 'ACCOUNTANT' %}7{% else %}6{% endif %}">
+                    لا توجد مدفوعات مسجلة حالياً
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+{% endblock %}
+

@@ -1,0 +1,460 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}
+تفاصيل الجمعية | {{ organization.name }}
+{% endblock %}
+
+{% block content %}
+
+<style>
+    .org-header {
+        background: #101d35;
+        color: white;
+        padding: 28px;
+        border-radius: 12px;
+        margin-bottom: 22px;
+        border-right: 5p solid #d6ad55;
+    }
+
+    .org-header h2 {
+        color: #d6ad55;
+        font-size: 20px;
+        font-weight: bold;
+        margin: 0 0 18px;
+    }
+
+    .org-header p {
+        margin: 8px 0;
+        color: #ffffff;
+        font-size: 15px;
+    }
+
+    .org-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 14px;
+        margin-bottom: 25px;
+    }
+
+    .org-stat {
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 17px;
+        text-align: center;
+    }
+
+    .org-stat h3 {
+        color: #101d35;
+        font-size: 25px;
+        margin: 8px 0;
+    }
+
+    .org-stat p {
+        margin: 0;
+        color: #64748b;
+    }
+
+    .org-section {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 22px;
+        border: 1px solid #e5e7eb;
+        overflow-x: auto;
+    }
+
+    .org-section h3 {
+        color: #101d35;
+        margin: 0 0 17px;
+        padding-bottom: 12px;
+        border-bottom: 2px solid #d6ad55;
+    }
+
+    .org-section table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 550px;
+    }
+
+    .org-section th,
+    .org-section td {
+        padding: 12px;
+        text-align: right;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .org-section th {
+        background: #f1f5f9;
+        color: #101d35;
+    }
+
+    .org-empty {
+        text-align: center;
+        color: #64748b;
+        padding: 20px;
+    }
+
+    .org-back {
+        display: inline-block;
+        background: #101d35;
+        color: white;
+        padding: 10px 18px;
+        border-radius: 7px;
+        text-decoration: none;
+        margin-bottom: 20px;
+    }
+
+    .org-back:hover {
+        background: #263f5c;
+        color: white;
+    }
+
+    @media (max-width: 600px) {
+        .org-section {
+            padding: 12px;
+        }
+
+        .org-header {
+            padding: 17px;
+        }
+    }
+</style>
+
+<a href="{% url 'organization_list' %}" class="org-back">
+    ← العودة إلى الجمعيات
+</a>
+
+<div class="org-header">
+
+    <h2>{{ organization.name }}</h2>
+
+    <p>العنوان: {{ organization.address }}</p>
+    <p>رقم الهاتف: {{ organization.phone }}</p>
+    <p>البريد الإلكتروني: {{ organization.email }}</p>
+    <p>
+        حالة الجمعية:
+        {{ organization.get_status_display }}
+    </p>
+
+</div>
+
+<div class="org-stats">
+
+    <div class="org-stat">
+        <p>الموظفون</p>
+        <h3>{{ employees_count }}</h3>
+    </div>
+
+    <div class="org-stat">
+        <p>الأيتام</p>
+        <h3>{{ orphans_count }}</h3>
+    </div>
+
+    <div class="org-stat">
+        <p>الاحتياجات</p>
+        <h3>{{ needs_count }}</h3>
+    </div>
+
+    <div class="org-stat">
+        <p>الكفلاء</p>
+        <h3>{{ sponsors_count }}</h3>
+    </div>
+
+    <div class="org-stat">
+        <p>طلبات الكفالة</p>
+        <h3>{{ requests_count }}</h3>
+    </div>
+
+    <div class="org-stat">
+        <p>الكفالات</p>
+        <h3>{{ sponsorships_count }}</h3>
+    </div>
+
+    <div class="org-stat">
+        <p>المدفوعات</p>
+        <h3>{{ payments_count }}</h3>
+    </div>
+
+</div>
+
+
+<!-- الموظفون -->
+
+<div class="org-section">
+
+    <h3>الموظفون التابعون للجمعية</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>اسم المستخدم</th>
+                <th>الاسم الكامل</th>
+                <th>الوظيفة</th>
+                <th>حالة الحساب</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for employee in employees %}
+            <tr>
+                <td>{{ employee.username }}</td>
+                <td>{{ employee.get_full_name|default:"غير محدد" }}</td>
+                <td>{{ employee.get_role_display }}</td>
+                <td>
+                    {% if employee.is_active %}
+                        نشط
+                    {% else %}
+                        غير نشط
+                    {% endif %}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" class="org-empty">
+                    لا يوجد موظفون مسجلون
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+
+<!-- الأيتام -->
+
+<div class="org-section">
+
+    <h3>الأيتام المسجلون بالجمعية</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>اسم اليتيم</th>
+                <th>تاريخ الميلاد</th>
+                <th>الجنس</th>
+                <th>الحالة</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for orphan in orphans %}
+            <tr>
+                <td>{{ orphan.full_name }}</td>
+                <td>{{ orphan.date_of_birth }}</td>
+                <td>{{ orphan.get_gender_display }}</td>
+                <td>{{ orphan.get_status_display }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" class="org-empty">
+                    لا يوجد أيتام مسجلون
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+
+<!-- الاحتياجات -->
+
+<div class="org-section">
+
+    <h3>احتياجات الأيتام</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>اليتيم</th>
+                <th>التصنيف</th>
+                <th>الوصف</th>
+                <th>التكلفة التقديرية</th>
+                <th>الحالة</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for need in needs %}
+            <tr>
+                <td>{{ need.orphan.full_name|default:"غير محدد" }}</td>
+                <td>{{ need.get_category_display }}</td>
+                <td>{{ need.description }}</td>
+                <td>{{ need.estimated_cost|default:"غير محدد" }} جنيه</td>
+                <td>{{ need.get_status_display }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5" class="org-empty">
+                    لا توجد احتياجات مسجلة
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+
+<!-- الكفلاء -->
+
+<div class="org-section">
+
+    <h3>الكفلاء المرتبطون بالجمعية</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>اسم الكفيل</th>
+                <th>رقم الهاتف</th>
+                <th>البريد الإلكتروني</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for sponsor in sponsors %}
+            <tr>
+                <td>{{ sponsor.full_name }}</td>
+                <td>{{ sponsor.phone }}</td>
+                <td>{{ sponsor.email|default:"غير محدد" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3" class="org-empty">
+                    لا يوجد كفلاء مرتبطون بالجمعية
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+
+<!-- طلبات الكفالة -->
+
+<div class="org-section">
+
+    <h3>طلبات الكفالة</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>رقم الطلب</th>
+                <th>مقدم الطلب</th>
+                <th>اليتيم</th>
+                <th>المبلغ الشهري</th>
+                <th>الحالة</th>
+                <th>تاريخ الطلب</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for item in requests %}
+            <tr>
+                <td>{{ item.request_number }}</td>
+                <td>{{ item.applicant_name }}</td>
+                <td>{{ item.orphan.full_name }}</td>
+                <td>{{ item.monthly_amount }} جنيه</td>
+                <td>{{ item.get_status_display }}</td>
+                <td>{{ item.request_date|date:"Y-m-d" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="org-empty">
+                    لا توجد طلبات كفالة
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+
+<!-- الكفالات -->
+
+<div class="org-section">
+
+    <h3>الكفالات</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>الكفيل</th>
+                <th>اليتيم</th>
+                <th>المبلغ الشهري</th>
+                <th>تاريخ البداية</th>
+                <th>تاريخ النهاية</th>
+                <th>الحالة</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for sponsorship in sponsorships %}
+            <tr>
+                <td>{{ sponsorship.sponsor.full_name }}</td>
+                <td>{{ sponsorship.orphan.full_name }}</td>
+                <td>{{ sponsorship.monthly_amount }} جنيه</td>
+                <td>{{ sponsorship.start_date }}</td>
+                <td>{{ sponsorship.end_date|default:"-" }}</td>
+                <td>{{ sponsorship.get_status_display }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="org-empty">
+                    لا توجد كفالات مسجلة
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+
+<!-- المدفوعات -->
+
+<div class="org-section">
+
+    <h3>المدفوعات</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>الكفيل</th>
+                <th>اليتيم</th>
+                <th>المبلغ</th>
+                <th>تاريخ الدفع</th>
+                <th>طريقة الدفع</th>
+                <th>الحالة</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for payment in payments %}
+            <tr>
+                <td>{{ payment.sponsorship.sponsor.full_name }}</td>
+                <td>{{ payment.sponsorship.orphan.full_name }}</td>
+                <td>{{ payment.amount }} جنيه</td>
+                <td>{{ payment.payment_date }}</td>
+                <td>{{ payment.get_payment_method_display }}</td>
+                <td>{{ payment.get_status_display }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="6" class="org-empty">
+                    لا توجد مدفوعات مسجلة
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+{% endblock %}
+

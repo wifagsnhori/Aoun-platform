@@ -1,0 +1,488 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>طلب كفالة | {{ organization.name }}</title>
+
+    <link rel="stylesheet"
+          href="{% static 'sponsorship_request/css/public_request.css' %}">
+</head>
+
+<body>
+
+<header class="request-navbar">
+    <a href="{% url 'organization_public_page' organization.slug %}"
+       class="brand">
+
+        {% if organization.logo %}
+            <img src="{{ organization.logo.url }}"
+                 alt="شعار الجمعية">
+        {% else %}
+            <div class="brand-placeholder">ع</div>
+        {% endif %}
+
+        <div>
+            <strong>{{ organization.name }}</strong>
+            <span>منصة عون للكفالة</span>
+        </div>
+    </a>
+
+    <a href="{% url 'organization_public_page' organization.slug %}"
+       class="back-link">
+        العودة إلى صفحة الجمعية
+    </a>
+</header>
+
+
+<main class="request-container">
+
+    <div class="organization-heading">
+        <span>منصة عون لإدارة كفالة الأيتام</span>
+        <h1>تقديم طلب كفالة</h1>
+        <p>
+            يمكنك تقديم طلب كفالة لدى
+            <strong>{{ organization.name }}</strong>
+        </p>
+    </div>
+
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert-message">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+
+    {% if success %}
+
+        <section class="success-card">
+
+            <div class="success-icon">✓</div>
+
+            <h2>تم إرسال طلب الكفالة بنجاح</h2>
+
+            <p>
+                شكراً لاهتمامك بكفالة الأيتام عبر منصة عون.
+                تم استلام طلبك لدى {{ organization.name }}،
+                وسيتم مراجعته من موظف الكفالات.
+            </p>
+
+            <div class="tracking-box">
+
+                <h3>بيانات متابعة الطلب</h3>
+
+                <div class="tracking-item">
+                    <span>رقم الطلب</span>
+                    <strong>{{ request_number }}</strong>
+                </div>
+
+                <div class="tracking-item">
+                    <span>رمز المتابعة السري</span>
+                    <strong class="secret-token">
+                        {{ follow_up_token }}
+                    </strong>
+                </div>
+
+                <p>
+                    احتفظ برقم الطلب ورمز المتابعة في مكان آمن،
+                    فستحتاج إليهما عند متابعة حالة طلبك.
+                </p>
+
+            </div>
+
+            <a href="{% url 'organization_public_page' organization.slug %}"
+               class="submit-button">
+                العودة إلى صفحة الجمعية
+            </a>
+
+        </section>
+
+    {% else %}
+
+        <section class="form-card">
+
+            <form method="POST" id="sponsorshipRequestForm">
+
+                {% csrf_token %}
+
+                {{ form.organization }}
+
+                {% if form.non_field_errors %}
+                    <div class="error-box">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+
+                <div class="form-section">
+
+                    <h3>أولاً: قدرتك على الكفالة</h3>
+
+                    <div class="form-group">
+                        <label for="id_monthly_amount">
+                            المبلغ الشهري الذي تستطيع دفعه بالجنيه السوداني *
+                        </label>
+
+                        {{ form.monthly_amount }}
+
+                        {% for error in form.monthly_amount.errors %}
+                            <small class="field-error">{{ error }}</small>
+                        {% endfor %}
+                    </div>
+
+                </div>
+
+
+                <div class="form-section">
+
+                    <h3>ثانياً: تفضيلاتك</h3>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="id_preferred_age_min">
+                                أقل عمر مفضل
+                            </label>
+
+                            {{ form.preferred_age_min }}
+
+                            {% for error in form.preferred_age_min.errors %}
+                                <small class="field-error">{{ error }}</small>
+                            {% endfor %}
+                        </div>
+
+                        <div class="form-group">
+                            <label for="id_preferred_age_max">
+                                أكبر عمر مفضل
+                            </label>
+
+                            {{ form.preferred_age_max }}
+
+                            {% for error in form.preferred_age_max.errors %}
+                                <small class="field-error">{{ error }}</small>
+                            {% endfor %}
+                        </div>
+
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_preferred_gender">
+                            الجنس المفضل
+                        </label>
+
+                        {{ form.preferred_gender }}
+
+                        {% for error in form.preferred_gender.errors %}
+                            <small class="field-error">{{ error }}</small>
+                        {% endfor %}
+                    </div>
+
+                </div>
+
+
+                <div class="form-section">
+
+                    <h3>ثالثاً: المطابقة الذكية</h3>
+
+                    <div class="matching-box">
+
+                        <p>
+                            تساعدك المطابقة الذكية في العثور على الأيتام
+                            المناسبين لقدرتك المالية وتفضيلاتك لدى هذه الجمعية.
+                        </p>
+
+                        <button
+                            type="button"
+                            id="matchingButton"
+                            class="matching-button">
+                            البحث عن الأيتام المطابقين
+                        </button>
+
+                        <div id="matchingMessage" class="matching-message">
+                            أدخل المبلغ والتفضيلات ثم اضغط على زر المطابقة.
+                        </div>
+
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_orphan">
+                            اختر اليتيم المطلوب كفالته *
+                        </label>
+
+                        {{ form.orphan }}
+
+                        {% for error in form.orphan.errors %}
+                            <small class="field-error">{{ error }}</small>
+                        {% endfor %}
+                    </div>
+
+                </div>
+
+
+                <div class="form-section">
+
+                    <h3>رابعاً: بيانات مقدم الطلب</h3>
+
+                    <div class="form-group">
+                        <label for="id_applicant_name">
+                            الاسم الكامل *
+                        </label>
+
+                        {{ form.applicant_name }}
+
+                        {% for error in form.applicant_name.errors %}
+                            <small class="field-error">{{ error }}</small>
+                        {% endfor %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_applicant_phone">
+                            رقم الهاتف *
+                        </label>
+
+                        {{ form.applicant_phone }}
+
+                        {% for error in form.applicant_phone.errors %}
+                            <small class="field-error">{{ error }}</small>
+                        {% endfor %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_applicant_email">
+                            البريد الإلكتروني (اختياري)
+                        </label>
+
+                        {{ form.applicant_email }}
+
+                        {% for error in form.applicant_email.errors %}
+                            <small class="field-error">{{ error }}</small>
+                        {% endfor %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_applicant_address">
+                            المدينة / العنوان (اختياري)
+                        </label>
+
+                        {{ form.applicant_address }}
+
+                        {% for error in form.applicant_address.errors %}
+                            <small class="field-error">{{ error }}</small>
+                        {% endfor %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="id_notes">
+                            ملاحظات إضافية (اختياري)
+                        </label>
+
+                        {{ form.notes }}
+
+                        {% for error in form.notes.errors %}
+                            <small class="field-error">{{ error }}</small>
+                        {% endfor %}
+                    </div>
+
+                </div>
+
+
+                <div class="form-actions">
+
+                    <button type="submit" class="submit-button">
+                        إرسال طلب الكفالة
+                    </button>
+
+                    <a href="{% url 'organization_public_page' organization.slug %}"
+                       class="cancel-button">
+                        إلغاء والعودة
+                    </a>
+
+                </div>
+
+            </form>
+
+        </section>
+
+    {% endif %}
+
+</main>
+
+
+<footer class="request-footer">
+    <p>
+        جميع الحقوق محفوظة © {{ organization.name }}
+    </p>
+
+    <span>مدعومة بواسطة منصة عون لإدارة كفالة الأيتام</span>
+</footer>
+
+
+{% if not success %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const amountInput = document.getElementById('id_monthly_amount');
+    const ageMinInput = document.getElementById('id_preferred_age_min');
+    const ageMaxInput = document.getElementById('id_preferred_age_max');
+    const genderSelect = document.getElementById('id_preferred_gender');
+
+    const orphanSelect = document.getElementById('id_orphan');
+    const matchingButton = document.getElementById('matchingButton');
+    const matchingMessage = document.getElementById('matchingMessage');
+
+    if (!orphanSelect || !matchingButton || !amountInput) {
+        return;
+    }
+
+    const matchingUrl =
+        "{% url 'public_matching_orphans' organization.slug %}";
+
+    function showMessage(message, color) {
+        matchingMessage.textContent = message;
+        matchingMessage.style.color = color;
+    }
+
+    matchingButton.addEventListener('click', async function () {
+
+        const amount = amountInput.value.trim();
+
+        if (!amount || Number(amount) <= 0) {
+            showMessage(
+                'أدخل المبلغ الشهري الصحيح أولاً.',
+                '#b42318'
+            );
+            amountInput.focus();
+            return;
+        }
+
+        if (
+            ageMinInput.value &&
+            ageMaxInput.value &&
+            Number(ageMinInput.value) > Number(ageMaxInput.value)
+        ) {
+            showMessage(
+                'أقل عمر يجب ألا يكون أكبر من أكبر عمر.',
+                '#b42318'
+            );
+            return;
+        }
+
+        const params = new URLSearchParams();
+
+        params.append('monthly_amount', amount);
+
+        if (ageMinInput.value) {
+            params.append('preferred_age_min', ageMinInput.value);
+        }
+
+        if (ageMaxInput.value) {
+            params.append('preferred_age_max', ageMaxInput.value);
+        }
+
+        if (genderSelect && genderSelect.value) {
+            params.append('preferred_gender', genderSelect.value);
+        }
+
+        matchingButton.disabled = true;
+        matchingButton.textContent = 'جارٍ البحث...';
+
+        showMessage(
+            'جارٍ البحث عن الأيتام المناسبين...',
+            '#555'
+        );
+
+        try {
+
+            const response = await fetch(
+                matchingUrl + '?' + params.toString(),
+                {
+                    method: 'GET',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('تعذر إكمال عملية البحث.');
+            }
+
+            const data = await response.json();
+
+            const selectedOrphan = orphanSelect.value;
+
+            orphanSelect.innerHTML = '';
+
+            const firstOption = document.createElement('option');
+            firstOption.value = '';
+            firstOption.textContent = 'اختر اليتيم';
+
+            orphanSelect.appendChild(firstOption);
+
+            data.results.forEach(function (item) {
+
+                const option = document.createElement('option');
+
+                option.value = item.id;
+
+                option.textContent =
+                    item.label + ' - ' + item.gender;
+
+                if (String(item.id) === selectedOrphan) {
+                    option.selected = true;
+                }
+
+                orphanSelect.appendChild(option);
+
+            });
+
+            if (data.results.length === 0) {
+
+                showMessage(
+                    'لا يوجد أيتام مطابقون للتفضيلات المحددة حالياً.',
+                    '#b42318'
+                );
+
+            } else {
+
+                showMessage(
+                    'تم العثور على ' +
+                    data.results.length +
+                    ' يتيم مناسب. اختر اليتيم من القائمة أدناه.',
+                    '#198754'
+                );
+
+            }
+
+        } catch (error) {
+
+            showMessage(
+                'حدث خطأ أثناء البحث. حاول مرة أخرى.',
+                '#b42318'
+            );
+
+        } finally {
+
+            matchingButton.disabled = false;
+            matchingButton.textContent = 'البحث عن الأيتام المطابقين';
+
+        }
+
+    });
+
+});
+</script>
+
+{% endif %}
+
+</body>
+</html>
+

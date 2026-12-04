@@ -1,0 +1,55 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}
+بيانات الجمعية
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+
+    {% if request.user.role == 'MANAGER' %}
+        <h2>إعدادات الجمعية</h2>
+        <p>تعديل بيانات جمعيتك</p>
+    {% else %}
+        <h2>إضافة جمعية جديدة</h2>
+        <p>تسجيل أو تعديل بيانات جمعية في المنصة</p>
+    {% endif %}
+
+</div>
+
+<div class="statistic-card">
+
+    <form method="post">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            {% if request.user.role == 'MANAGER' %}
+                حفظ التعديلات
+            {% else %}
+                حفظ الجمعية
+            {% endif %}
+        </button>
+
+        {% if request.user.role == 'MANAGER' %}
+
+            <a href="{% url 'home' %}">
+                العودة إلى لوحة التحكم
+            </a>
+
+        {% else %}
+
+            <a href="{% url 'organization_list' %}">
+                إلغاء
+            </a>
+
+        {% endif %}
+
+    </form>
+
+</div>
+
+{% endblock %}

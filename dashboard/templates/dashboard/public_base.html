@@ -1,0 +1,307 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {% block title %}عون | منصة كفالة الأيتام{% endblock %}
+    </title>
+
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: "Cairo", Tahoma, Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f5f5ef;
+            color: #263d36;
+        }
+
+        /* شريط التنقل */
+        .navbar {
+            width: 100%;
+            min-height: 75px;
+            padding: 12px 4%;
+            background: #1c616f;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            position: sticky;
+            top: 0;
+            z-index: 9999;
+            box-shadow: 0 3px 15px rgba(0,0,0,.18);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .logo-name {
+            color: #f0d99e;
+        }
+
+        .logo-img {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: white;
+            padding: 2px;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+            transition: .3s;
+        }
+
+        .nav-links a:hover {
+            color: #f0d99e;
+        }
+
+        .nav-links .login-btn {
+            background: #d6b66b;
+            color: #173d34;
+            padding: 10px 20px;
+            border-radius: 25px;
+        }
+
+        .nav-links .login-btn:hover {
+            background: white;
+            color: #12424e;
+        }
+
+        .logout {
+            background: transparent;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .nav-links form {
+            margin: 0;
+        }
+
+        /* محتوى الصفحات */
+        .public-content {
+            min-height: 65vh;
+            padding: 45px 7%;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .page-header h1 {
+            color: #12424e;
+        }
+
+        .page-header p {
+            color: #718580;
+        }
+
+        .stat-card,
+        .form-container {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 5px 20px rgba(23,76,67,.08);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label,
+        .stat-card label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #12424e;
+        }
+
+        .form-control,
+        .stat-card input,
+        .stat-card select,
+        .stat-card textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d7e0dc;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        .add-button,
+        .btn-primary {
+            display: inline-block;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            background: #12424e;
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .add-button:hover,
+        .btn-primary:hover {
+            background: #1c616f;
+        }
+
+        .request-result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f5f7fa;
+            border-radius: 10px;
+        }
+
+        /* التذييل */
+        .public-footer {
+            padding: 25px 15px;
+            background: #1c616f;
+            color: white;
+            text-align: center;
+            line-height: 2;
+        }
+
+        .public-footer span {
+            color: #f0d99e;
+        }
+
+        @media (max-width: 850px) {
+            .navbar {
+                flex-direction: column;
+                padding: 15px 4%;
+            }
+
+            .nav-links {
+                gap: 12px;
+            }
+
+            .nav-links a {
+                font-size: 12px;
+            }
+
+            .public-content {
+                padding: 30px 5%;
+            }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+    <!-- نافبار الموقع العام -->
+    <nav class="navbar">
+
+        <div class="logo">
+            <img src="{% static 'images/awn-hands.png' %}"
+                 class="logo-img"
+                 alt="عون">
+
+            <span class="logo-name">عون</span>
+        </div>
+
+        <div class="nav-links">
+
+            <a href="{% url 'public_home' %}">الرئيسية</a>
+
+            <a href="{% url 'public_home' %}#about">عن المنصة</a>
+
+            <a href="{% url 'public_home' %}#services">خدماتنا</a>
+
+            <a href="{% url 'public_home' %}#ai">الذكاء الاصطناعي</a>
+
+            <a href="{% url 'public_home' %}#organizations">الجمعيات</a>
+
+            <a href="{% url 'public_home' %}#contact">تواصل معنا</a>
+
+            <a href="{% url 'request_create' %}">اكفل يتيماً</a>
+
+            <a href="{% url 'request_track' %}">متابعة الطلب</a>
+
+            {% if request.user.is_authenticated %}
+
+                <a href="{% url 'home' %}">لوحة التحكم</a>
+
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout">
+                        تسجيل الخروج
+                    </button>
+                </form>
+
+            {% else %}
+
+                <a href="{% url 'login' %}" class="login-btn">
+                    تسجيل الدخول
+                </a>
+
+            {% endif %}
+
+        </div>
+    </nav>
+
+    <!-- محتوى الصفحة -->
+    <main class="public-content">
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="message {{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+
+    </main>
+
+    <!-- التذييل -->
+    <footer class="public-footer">
+        <p>
+            جميع الحقوق محفوظة ©
+            <span>منصة عون</span>
+        </p>
+
+        <p>معاً من أجل مستقبل أفضل للأيتام</p>
+    </footer>
+
+    {% block extra_js %}{% endblock %}
+
+</body>
+</html>
+

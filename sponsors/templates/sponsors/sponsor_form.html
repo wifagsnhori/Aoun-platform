@@ -1,0 +1,39 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}بيانات الكفيل{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>
+        {% if form.instance.pk %}
+            تعديل بيانات الكفيل
+        {% else %}
+            تسجيل كفيل جديد
+        {% endif %}
+    </h1>
+
+    <p>إدارة البيانات الأساسية للكفيل</p>
+</div>
+
+<div class="stat-card">
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit" class="add-button">
+            حفظ البيانات
+        </button>
+
+        <a href="{% url 'sponsor_list' %}">
+            إلغاء
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}

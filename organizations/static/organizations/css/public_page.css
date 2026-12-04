@@ -1,0 +1,870 @@
+/* =========================================
+   AOUN - ORGANIZATION PUBLIC PAGE
+   SAME IDENTITY AS AOUN MAIN PAGE
+========================================= */
+
+:root {
+    --petrol: #1c616f;
+    --dark: #0f3540;
+    --light: #1c616f;
+    --gold: #f0d99e;
+
+    --bg: #f5f5ef;
+    --white: #ffffff;
+    --text: #263d36;
+    --muted: #82928a;
+
+    --border: #e5eae3;
+    --soft-green: #edf4ef;
+}
+
+* {
+    box-sizing: border-box;
+    font-family: "Cairo", Tahoma, Arial, sans-serif;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 100px;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.8;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+/* =========================================
+   NAVBAR
+========================================= */
+
+.navbar {
+    width: 100%;
+    min-height: 75px;
+    padding: 12px 4%;
+    background: linear-gradient(110deg, #1c616f, #1c616f);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    position: sticky;
+    top: 0;
+    z-index: 9999;
+    box-shadow: 0 3px 15px rgba(0, 0, 0, 0.18);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.brand-icon {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: white;
+    color: var(--petrol);
+    border: 2px solid var(--gold);
+    font-size: 23px;
+    font-weight: 900;
+}
+
+.brand-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.brand-name {
+    color: var(--gold);
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1.6;
+}
+
+.brand-info small {
+    color: white;
+    font-size: 10px;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+.nav-links a {
+    color: white;
+    font-size: 13px;
+    font-weight: bold;
+    transition: 0.3s;
+    white-space: nowrap;
+}
+
+.nav-links a:hover {
+    color: var(--gold);
+}
+
+.nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+}
+
+.nav-actions a:not(.nav-login-btn) {
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    transition: 0.3s;
+}
+
+.nav-actions a:not(.nav-login-btn):hover {
+    color: #f0d99e;
+}
+
+.nav-actions .nav-login-btn {
+    background: #d6b66b;
+    color: #173d34;
+    padding: 10px 22px;
+    border-radius: 25px;
+    font-weight: 700;
+}
+
+.nav-request-btn {
+    background: #d6b66b;
+    color: #173d34;
+}
+
+.nav-request-btn:hover {
+    background: var(--gold);
+    transform: translateY(-2px);
+}
+
+.nav-track-btn {
+    background: transparent;
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.nav-track-btn:hover {
+    color: var(--gold);
+    border-color: var(--gold);
+}
+
+.nav-login-btn {
+    background: #d6b66b;
+    color: #173d34;
+}
+
+.nav-login-btn:hover {
+    background: var(--gold);
+    transform: translateY(-2px);
+}
+
+/* =========================================
+   HERO SECTION
+========================================= */
+
+.hero-section {
+    width: 100%;
+    min-height: 38vw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    background: var(--dark);
+}
+
+.hero-background {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    z-index: 0;
+}
+
+.hero-content {
+    width: 90%;
+    max-width: 850px;
+    padding: 70px 20px;
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    color: white;
+    transform: translateY(-190px);
+}
+
+.hero-content h1,
+.hero-content p {
+    text-shadow: 0 2px rgba(0, 0, 0, 0.4);
+}
+
+.hero-label {
+    display: inline-block;
+    color: var(--gold);
+    border: 1px solid var(--gold);
+    border-radius: 25px;
+    padding: 6px 22px;
+    margin-bottom: 18px;
+    font-size: 14px;
+    font-weight: bold;
+    background: rgba(15, 53, 64, 0.35);
+}
+
+.hero-content h1 {
+    color: white;
+    font-size: clamp(30px, 5vw, 48px);
+    font-weight: 900;
+    line-height: 1.5;
+    margin: 0 0 15px;
+}
+
+.hero-content p {
+    max-width: 700px;
+    margin: 0 auto 28px;
+    color: white;
+    font-size: 16px;
+    line-height: 2.2;
+}
+
+.hero-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.primary-btn,
+.secondary-btn {
+    display: inline-block;
+    padding: 11px 25px;
+    border-radius: 25px;
+    font-size: 14px;
+    font-weight: bold;
+    transition: 0.3s;
+}
+
+.primary-btn {
+    background: #d6b66b;
+    color: #173d34;
+}
+
+.primary-btn:hover {
+    background: var(--gold);
+    transform: translateY(-3px);
+}
+
+.secondary-btn {
+    background: transparent;
+    color: white;
+    border: 1px solid white;
+}
+
+.secondary-btn:hover {
+    color: var(--gold);
+    border-color: var(--gold);
+}
+
+/* =========================================
+   SECTION TITLES
+========================================= */
+
+.section {
+    padding: 75px 8%;
+}
+
+.section-heading {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.section-heading span {
+    color: #477e6d;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.section-heading h2 {
+    color: #123d35;
+    font-size: 30px;
+    font-weight: 800;
+    margin: 5px 0 15px;
+}
+
+.section-heading p {
+    color: var(--muted);
+    text-align: center;
+    max-width: 750px;
+    margin: 0 auto;
+    line-height: 2;
+}
+
+/* =========================================
+   ABOUT SECTION
+========================================= */
+
+.about-section {
+    background: white;
+    text-align: center;
+}
+
+.about-content {
+    max-width: 900px;
+    margin: auto;
+}
+
+.about-content p {
+    color: #52665c;
+    font-size: 16px;
+    line-height: 2.3;
+}
+
+/* =========================================
+   VISION AND MISSION
+========================================= */
+
+.values-section {
+    background: var(--bg);
+}
+
+.values-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    max-width: 1100px;
+    margin: auto;
+}
+
+.value-card {
+    background: white;
+    padding: 32px 24px;
+    border: 1px solid var(--border);
+    border-bottom: 4px solid #d6b66b;
+    border-radius: 17px;
+    text-align: center;
+    box-shadow: 0 5px 20px rgba(23, 76, 67, 0.06);
+    transition: 0.3s;
+}
+
+.value-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 10px 25px rgba(23, 76, 67, 0.12);
+}
+
+.value-icon {
+    width: 65px;
+    height: 65px;
+    margin: 0 auto 15px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 17px;
+    background: #eaf3ee;
+    font-size: 30px;
+    color: var(--petrol);
+}
+
+.value-card h3 {
+    color: #174c43;
+    font-size: 20px;
+    margin-bottom: 12px;
+}
+
+.value-card p {
+    color: #718580;
+    font-size: 14px;
+    line-height: 2.2;
+    margin: 0;
+}
+
+/* =========================================
+   STATISTICS SECTION
+========================================= */
+
+.statistics-section {
+    background: #f5f5ef;
+    padding: 75px 8%;
+}
+
+.statistics-section .section-heading {
+    margin-bottom: 45px;
+}
+
+.statistics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+    max-width: 1150px;
+    margin: 0 auto;
+}
+
+.stat-card {
+    position: relative;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #e5eae3;
+    border-bottom: 4px solid #d6b66b;
+    border-radius: 17px;
+    padding: 32px 18px;
+    text-align: center;
+    box-shadow: 0 5px 20px rgba(23, 76, 67, 0.07);
+    transition: 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-7px);
+    box-shadow: 0 12px 28px rgba(23, 76, 67, 0.13);
+}
+
+.stat-icon {
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 18px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 20px;
+    background: #edf4ef;
+    color: #1c616f;
+    font-size: 32px;
+}
+
+.stat-card h3 {
+    color: #1c616f;
+    font-size: 36px;
+    font-weight: 900;
+    line-height: 1.4;
+    margin: 0 0 8px;
+}
+
+.stat-card p {
+    color: #52665c;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.8;
+    margin: 0;
+}
+
+/* =========================================
+   SERVICES SECTION
+========================================= */
+
+.services-section {
+    background: #ffffff;
+    padding: 75px 8%;
+}
+
+.services-section .section-heading {
+    margin-bottom: 45px;
+}
+
+.services-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 25px;
+    max-width: 1150px;
+    margin: 0 auto;
+}
+
+.service-card {
+    position: relative;
+    background: #ffffff;
+    border: 1px solid #e5eae3;
+    border-bottom: 4px solid #d6b66b;
+    border-radius: 17px;
+    padding: 32px 25px;
+    text-align: center;
+    box-shadow: 0 5px 20px rgba(23, 76, 67, 0.06);
+    transition: 0.3s ease;
+}
+
+.service-card:hover {
+    transform: translateY(-7px);
+    box-shadow: 0 12px 28px rgba(23, 76, 67, 0.13);
+    border-bottom-color: #1c616f;
+}
+
+.service-icon {
+    width: 70px;
+    height: 70px;
+    margin: 0 auto 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 20px;
+    background: #edf4ef;
+    color: #1c616f;
+    font-size: 32px;
+    transition: 0.3s ease;
+}
+
+.service-card:hover .service-icon {
+    background: #1c616f;
+    color: #f0d99e;
+}
+
+.service-card h3 {
+    color: #174c43;
+    font-size: 19px;
+    font-weight: 800;
+    margin: 0 0 12px;
+}
+
+.service-card p {
+    color: #718580;
+    font-size: 14px;
+    line-height: 2.2;
+    margin: 0;
+}
+
+/* =========================================
+   CALL TO ACTION
+========================================= */
+
+.cta-section {
+    padding: 65px 8%;
+    background: linear-gradient(110deg, #1c616f, #1c616f);
+    color: white;
+    text-align: center;
+}
+
+.cta-content > span {
+    color: var(--gold);
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.cta-section h2 {
+    color: var(--gold);
+    font-size: 27px;
+    margin: 10px 0;
+}
+
+.cta-section p {
+    color: white;
+    font-size: 15px;
+    line-height: 2;
+    margin-bottom: 25px;
+}
+
+/* =========================================
+   CONTACT SECTION - AOUN MAIN PAGE STYLE
+========================================= */
+
+.contact-section {
+    padding: 75px 8%;
+    background: white;
+    text-align: center;
+}
+
+.contact-section .section-heading {
+    margin-bottom: 40px;
+}
+
+.contact-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+    max-width: 1100px;
+    margin:  auto;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.contact-item {
+    display: block;
+    padding: 28px 18px;
+    color: #263d36;
+    background: #f5f5ef;
+    border: 1px solid #e5eae3;
+    border-bottom: 4px solid #d6b66b;
+    border-radius: 17px;
+    text-align: center;
+    box-shadow: 0 5px 20px rgba(23, 76, 67, 0.06);
+    text-decoration: none;
+    transition: 0.3s ;
+}
+
+.contact-item:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(23, 76, 67, 0.12);
+}
+
+.contact-icon {
+    width: 60;
+    height: 60;
+    margin: 0 auto 14px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: white;
+    color: #174c43;
+    border-radius: 15px;
+    font-size: 26px;
+}
+
+.contact-item h4 {
+    color: #174c43;
+    font-size: 17px;
+    font-weight: 800;
+    margin: 0 0 8px;
+}
+
+.contact-item p,
+.contact-item a {
+    color: #174c43;
+    font-size: 14px;
+    font-weight: bold;
+    line-height: 1.8;
+    margin: 0;
+    word-break: break-word;
+}
+
+.contact-item a:hover {
+    color: #1c616f;
+}
+.contact-item p{
+    direction: ltr;
+}
+.contact-item p.ar {
+    direction: rtl;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.footer {
+    padding: 28px 15px;
+    background: linear-gradient(110deg, #1c616f, #1c616f);
+    color: white;
+    text-align: center;
+    line-height: 2.2;
+}
+
+.footer-brand {
+    color: var(--gold);
+    font-size: 23px;
+    font-weight: 900;
+    margin-bottom: 5px;
+}
+
+.footer p {
+    color: white;
+    font-size: 13px;
+    margin: 3px 0;
+}
+
+.footer-platform {
+    color: var(--gold) !important;
+}
+
+/* =========================================
+   SCROLL LINKS
+========================================= */
+
+#statistics,
+#services,
+#about,
+#vision,
+#contact {
+    scroll-margin-top: 100px;
+}
+
+/* =========================================
+   MEDIUM SCREENS
+========================================= */
+
+@media (max-width: 1100px) {
+    .navbar {
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 15px 4%;
+    }
+
+    .nav-links {
+        justify-content: center;
+    }
+
+    .nav-actions {
+        justify-content: center;
+    }
+}
+
+/* =========================================
+   TABLETS
+========================================= */
+
+@media (max-width: 1000px) {
+    .contact-grid {
+        grid-template-columns: 
+        repeat(2,minmax(0,1fr));
+    }
+
+    .hero-section {
+        min-height: 48vw;
+    }
+
+    .statistics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .services-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 650px) {
+    .contact-section {
+        padding: 48px 5%;
+    }
+
+    .brand {
+        justify-content: center;
+    }
+
+    .brand-name {
+        font-size: 16px;
+    }
+
+    .nav-links {
+        gap: 10px 14px;
+    }
+
+    .nav-links a {
+        font-size: 11px;
+    }
+
+    .nav-actions {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+
+    .nav-actions a {
+        flex: 1;
+        min-width: 100px;
+        font-size: 11px;
+        padding: 9px 10px;
+    }
+
+    .hero-section {
+        min-height: 60vw;
+    }
+
+    .hero-content {
+        padding: 45px 10px;
+    }
+
+    .hero-content h1 {
+        font-size: 29px;
+    }
+
+    .hero-content p {
+        font-size: 13px;
+    }
+
+    .hero-buttons {
+        gap: 10px;
+    }
+
+    .section {
+        padding: 48px 5%;
+    }
+
+    .section-heading h2 {
+        font-size: 25px;
+    }
+
+    .about-content p {
+        font-size: 14px;
+    }
+
+    .values-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .cta-section {
+        padding: 50px 5%;
+    }
+
+    .cta-section h2 {
+        font-size: 23px;
+    }
+
+    .statistics-section,
+    .services-section {
+        padding: 50px 5%;
+    }
+
+    .statistics-grid,
+    .services-grid,
+    .contact-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .stat-card,
+    .service-card {
+        padding: 27px 20px;
+    }
+
+    .stat-card h3 {
+        font-size: 32px;
+    }
+
+    .service-card h3 {
+        font-size: 18px;
+    }
+
+    .contact-section {
+        padding: 50px 5%;
+    }
+
+    .contact-item {
+        padding: 28px 18px;
+    }
+}
+
+/* =========================================
+   SMALL MOBILE
+========================================= */
+
+@media (max-width: 380px) {
+    .nav-links {
+        gap: 9px;
+    }
+
+    .nav-links a {
+        font-size: 10px;
+    }
+
+    .brand-name {
+        font-size: 14px;
+    }
+
+    .hero-content h1 {
+        font-size: 25px;
+    }
+}
+

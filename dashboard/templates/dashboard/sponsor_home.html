@@ -1,0 +1,510 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}
+لوحة تحكم الكفيل | منصة عون
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .sponsor-welcome {
+        background: linear-gradient(135deg, #101d35, #263f5c);
+        color: white;
+        padding: 30px;
+        border-radius: 12px;
+        margin-bottom: 25px;
+    }
+
+    .sponsor-welcome h2 {
+        color: #d6ad55;
+        margin: 0 0 12px;
+    }
+
+    .sponsor-welcome p {
+        margin: 0;
+        line-height: 1.8;
+    }
+
+    .sponsor-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 18px;
+        margin-bottom: 25px;
+    }
+
+    .sponsor-stat {
+        background: white;
+        padding: 22px;
+        border-radius: 12px;
+        border-right: 5px solid #d6ad55;
+        box-shadow: 0 3px 12px rgba(0,0,0,.06);
+    }
+
+    .sponsor-stat h3 {
+        color: #555;
+        font-size: 14px;
+        margin: 0 0 12px;
+    }
+
+    .sponsor-stat .number {
+        color: #101d35;
+        font-size: 27px;
+        font-weight: bold;
+    }
+
+    .sponsor-section {
+        background: white;
+        padding: 22px;
+        border-radius: 12px;
+        margin-bottom: 25px;
+        box-shadow: 0 3px 12px rgba(0,0,0,.05);
+        overflow-x: auto;
+    }
+
+    .sponsor-section h3 {
+        color: #101d35;
+        border-bottom: 2px solid #d6ad55;
+        padding-bottom: 12px;
+        margin-top: 0;
+        margin-bottom: 18px;
+    }
+
+    .sponsor-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 600px;
+    }
+
+    .sponsor-table th,
+    .sponsor-table td {
+        padding: 13px;
+        text-align: center;
+        border-bottom: 1px solid #eee;
+        font-size: 13px;
+    }
+
+    .sponsor-table th {
+        background: #101d35;
+        color: white;
+    }
+
+    .sponsor-table tr:hover {
+        background: #f8f9fb;
+    }
+
+    .status {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    .status-pending {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .status-approved,
+    .status-completed,
+    .status-active {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .status-rejected,
+    .status-failed,
+    .status-ended,
+    .status-suspended {
+        background: #f8d7da;
+        color: #721c24;
+    }
+
+    .status-cancelled {
+        background: #e2e3e5;
+        color: #383d41;
+    }
+
+    .sponsor-summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 18px;
+        margin-bottom: 25px;
+    }
+
+    .summary-card {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(0,0,0,.05);
+    }
+
+    .summary-card h4 {
+        color: #666;
+        margin: 0 0 12px;
+    }
+
+    .summary-card strong {
+        color: #101d35;
+        font-size: 22px;
+    }
+
+    .sponsor-request-box {
+        background: #fff;
+        border: 1px solid #ead9b2;
+        border-right: 5px solid #d6ad55;
+        padding: 25px;
+        border-radius: 12px;
+        text-align: center;
+        margin-bottom: 25px;
+    }
+
+    .sponsor-request-box h3 {
+        color: #101d35;
+        margin-top: 0;
+    }
+
+    .sponsor-request-box p {
+        color: #666;
+        line-height: 1.8;
+    }
+
+    .sponsor-btn {
+        display: inline-block;
+        background: #101d35;
+        color: white;
+        text-decoration: none;
+        padding: 12px 25px;
+        border-radius: 8px;
+        font-weight: bold;
+        transition: .2s;
+    }
+
+    .sponsor-btn:hover {
+        background: #d6ad55;
+        color: #101d35;
+    }
+
+    .empty-message {
+        text-align: center;
+        color: #888;
+        padding: 25px;
+    }
+
+    @media (max-width: 600px) {
+        .sponsor-welcome {
+            padding: 20px;
+        }
+
+        .sponsor-section {
+            padding: 15px;
+        }
+
+        .sponsor-stat .number {
+            font-size: 23px;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+
+
+
+<!-- إحصائيات الكفيل -->
+
+<div class="sponsor-stats">
+
+    <div class="sponsor-stat">
+        <h3>إجمالي الكفالات</h3>
+        <div class="number">{{ sponsorships_count|default:0 }}</div>
+    </div>
+
+    <div class="sponsor-stat">
+        <h3>الكفالات النشطة</h3>
+        <div class="number">{{ active_sponsorships|default:0 }}</div>
+    </div>
+
+    <div class="sponsor-stat">
+        <h3>إجمالي المدفوعات</h3>
+        <div class="number">{{ payments_count|default:0 }}</div>
+    </div>
+
+    <div class="sponsor-stat">
+        <h3>المدفوعات المكتملة</h3>
+        <div class="number">{{ completed_payments|default:0 }}</div>
+    </div>
+
+</div>
+
+
+<!-- ملخص المدفوعات -->
+
+<div class="sponsor-summary">
+
+    <div class="summary-card">
+        <h4>إجمالي المبالغ المدفوعة</h4>
+        <strong>
+            {{ payments_total|default:0 }} جنيه
+        </strong>
+    </div>
+
+    <div class="summary-card">
+        <h4>المدفوعات قيد المراجعة</h4>
+        <strong>
+            {{ pending_payments|default:0 }}
+        </strong>
+    </div>
+
+</div>
+
+
+<!-- طلبات الكفالة -->
+
+<div class="sponsor-section">
+
+    <h3>📩 طلبات الكفالة الخاصة بي</h3>
+
+    {% if sponsor_requests %}
+
+        <table class="sponsor-table">
+
+            <thead>
+                <tr>
+                    <th>الجمعية</th>
+                    <th>اليتيم</th>
+                    <th>تاريخ الطلب</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in sponsor_requests %}
+
+                    <tr>
+                        <td>
+                            {{ item.organization.name }}
+                        </td>
+
+                        <td>
+                            {% if item.orphan %}
+                                {{ item.orphan.full_name }}
+                            {% else %}
+                                غير محدد
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {{ item.request_date|date:"Y-m-d" }}
+                        </td>
+
+                        <td>
+                            {% if item.status == 'PENDING' %}
+                                <span class="status status-pending">قيد المراجعة</span>
+                            {% elif item.status == 'APPROVED' %}
+                                <span class="status status-approved">مقبول</span>
+                            {% elif item.status == 'REJECTED' %}
+                                <span class="status status-rejected">مرفوض</span>
+                            {% elif item.status == 'CANCELLED' %}
+                                <span class="status status-cancelled">ملغي</span>
+                            {% else %}
+                                {{ item.get_status_display }}
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    {% else %}
+
+        <div class="empty-message">
+            لا توجد طلبات كفالة حتى الآن.
+        </div>
+
+    {% endif %}
+
+</div>
+
+
+<!-- الكفالات -->
+
+<div class="sponsor-section">
+
+    <h3>💙 الكفالات الخاصة بي</h3>
+
+    {% if sponsorships %}
+
+        <table class="sponsor-table">
+
+            <thead>
+                <tr>
+                    <th>اليتيم</th>
+                    <th>الجمعية</th>
+                    <th>تاريخ البداية</th>
+                    <th>تاريخ النهاية</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for sponsorship in sponsorships %}
+
+                    <tr>
+
+                        <td>
+                            {{ sponsorship.orphan.full_name }}
+                        </td>
+
+                        <td>
+                            {{ sponsorship.organization.name }}
+                        </td>
+
+                        <td>
+                            {{ sponsorship.start_date|date:"Y-m-d" }}
+                        </td>
+
+                        <td>
+                            {% if sponsorship.end_date %}
+                                {{ sponsorship.end_date|date:"Y-m-d" }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+
+                        <td>
+
+                            {% if sponsorship.status == 'ACTIVE' %}
+                                <span class="status status-active">نشطة</span>
+
+                            {% elif sponsorship.status == 'ENDED' %}
+                                <span class="status status-ended">منتهية</span>
+
+                            {% elif sponsorship.status == 'SUSPENDED' %}
+                                <span class="status status-suspended">موقوفة</span>
+
+                            {% else %}
+                                {{ sponsorship.get_status_display }}
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    {% else %}
+
+        <div class="empty-message">
+            لا توجد كفالات مسجلة حتى الآن.
+        </div>
+
+    {% endif %}
+
+</div>
+
+
+<!-- المدفوعات -->
+
+<div class="sponsor-section">
+
+    <h3>💰 سجل المدفوعات</h3>
+
+    {% if payments %}
+
+        <table class="sponsor-table">
+
+            <thead>
+                <tr>
+                    <th>اليتيم</th>
+                    <th>المبلغ</th>
+                    <th>تاريخ الدفع</th>
+                    <th>طريقة الدفع</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for payment in payments %}
+
+                    <tr>
+
+                        <td>
+                            {{ payment.sponsorship.orphan.full_name }}
+                        </td>
+
+                        <td>
+                            {{ payment.amount }} جنيه
+                        </td>
+
+                        <td>
+                            {{ payment.payment_date|date:"Y-m-d" }}
+                        </td>
+
+                        <td>
+                            {{ payment.get_payment_method_display }}
+                        </td>
+
+                        <td>
+
+                            {% if payment.status == 'PENDING' %}
+                                <span class="status status-pending">قيد المراجعة</span>
+
+                            {% elif payment.status == 'COMPLETED' %}
+                                <span class="status status-completed">مكتملة</span>
+
+                            {% elif payment.status == 'FAILED' %}
+                                <span class="status status-failed">فاشلة</span>
+
+                            {% else %}
+                                {{ payment.get_status_display }}
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    {% else %}
+
+        <div class="empty-message">
+            لا توجد مدفوعات مسجلة حتى الآن.
+        </div>
+
+    {% endif %}
+
+</div>
+
+
+<!-- طلب كفالة أخرى -->
+
+<div class="sponsor-request-box">
+
+    <h3>🤝 هل ترغب في كفالة يتيم آخر؟</h3>
+
+    <p>
+        يمكنك تقديم طلب كفالة جديد ومتابعة حالته من خلال حسابك.
+    </p>
+
+    <a href="{% url 'request_create' %}" class="sponsor-btn">
+        تقديم طلب كفالة جديدة
+    </a>
+
+</div>
+
+{% endblock %}

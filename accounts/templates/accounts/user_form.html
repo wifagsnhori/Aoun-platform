@@ -1,0 +1,278 @@
+
+
+
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>{{ title }}</h1>
+    <p>إدارة بيانات حسابات المستخدمين</p>
+</div>
+
+<div class="statistic-card">
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {% for field in form %}
+
+            {% if field.name == 'organization' %}
+
+                <div id="organization-field">
+                    <p>
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {{ field.errors }}
+                    </p>
+                </div>
+
+            {% else %}
+
+                <p>
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {{ field.errors }}
+                </p>
+
+            {% endif %}
+
+        {% endfor %}
+
+        <!-- رسالة البحث عن الكفيل -->
+        <div id="sponsor-search-message"
+             style="
+                display:none;
+                padding:12px;
+                margin:15px 0;
+                border-radius:8px;
+                font-weight:bold;
+             ">
+        </div>
+
+        {{ form.non_field_errors }}
+
+        <button type="submit">حفظ</button>
+
+        <a href="{% url 'user_list' %}">رجوع</a>
+
+    </form>
+
+</div>
+
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const roleField = document.getElementById('id_role');
+
+    const organizationField = document.getElementById(
+        'organization-field'
+    );
+
+    const firstNameField = document.getElementById('id_first_name');
+    const lastNameField = document.getElementById('id_last_name');
+
+    const phoneField = document.getElementById('id_phone');
+    const emailField = document.getElementById('id_email');
+
+    const messageBox = document.getElementById(
+        'sponsor-search-message'
+    );
+
+    let searchTimer = null;
+
+    // إظهار وإخفاء الجمعية حسب نوع المستخدم
+    function updateFields() {
+
+        if (!roleField || !organizationField) {
+            return;
+        }
+
+        if (
+            roleField.value === 'SPONSOR' ||
+            roleField.value === 'ADMIN'
+        ) {
+            organizationField.style.display = 'none';
+        } else {
+            organizationField.style.display = 'block';
+        }
+
+    }
+
+
+    // عرض رسالة البحث
+    function showMessage(message, type) {
+
+        messageBox.style.display = 'block';
+        messageBox.textContent = message;
+
+        if (type === 'success') {
+
+            messageBox.style.background = '#e6f7ed';
+            messageBox.style.color = '#18763c';
+
+        } else if (type === 'error') {
+
+            messageBox.style.background = '#fdeaea';
+            messageBox.style.color = '#b42318';
+
+        } else {
+
+            messageBox.style.background = '#fff4dc';
+            messageBox.style.color = '#946200';
+
+        }
+
+    }
+
+
+    // البحث عن الكفيل
+    async function searchSponsor() {
+
+        if (roleField.value !== 'SPONSOR') {
+            messageBox.style.display = 'none';
+            return;
+        }
+
+        const firstName = firstNameField.value.trim();
+        const lastName = lastNameField.value.trim();
+
+        if (!firstName || !lastName) {
+
+            messageBox.style.display = 'none';
+
+            phoneField.value = '';
+            emailField.value = '';
+
+            return;
+        }
+
+        showMessage('جاري البحث عن بيانات الكفيل...', 'loading');
+
+        const params = new URLSearchParams({
+            first_name: firstName,
+            last_name: lastName
+        });
+
+        try {
+
+            const response = await fetch(
+                "{% url 'find_sponsor' %}?" + params.toString()
+            );
+
+            const data = await response.json();
+
+            if (data.status === 'found') {
+
+                phoneField.value = data.phone;
+                emailField.value = data.email;
+
+                showMessage(
+                    '✓ ' + data.message + ' تم جلب رقم الهاتف والبريد الإلكتروني.',
+                    'success'
+                );
+
+            } else {
+
+                phoneField.value = '';
+                emailField.value = '';
+
+                showMessage(
+                    data.message,
+                    'error'
+                );
+
+            }
+
+        } catch (error) {
+
+            showMessage(
+                'حدث خطأ أثناء البحث. يرجى المحاولة مرة أخرى.',
+                'error'
+            );
+
+        }
+
+    }
+
+
+    // تأخير البحث قليلاً حتى يكتمل إدخال الاسم
+    function scheduleSearch() {
+
+        clearTimeout(searchTimer);
+
+        searchTimer = setTimeout(
+            searchSponsor,
+            500
+        );
+
+    }
+
+
+    // عند تغيير نوع المستخدم
+    if (roleField) {
+
+        roleField.addEventListener('change', function () {
+
+            updateFields();
+
+            if (roleField.value === 'SPONSOR') {
+
+                phoneField.readOnly = true;
+                emailField.readOnly = true;
+
+                scheduleSearch();
+
+            } else {
+
+                phoneField.readOnly = false;
+                emailField.readOnly = false;
+
+                messageBox.style.display = 'none';
+
+            }
+
+        });
+
+    }
+
+
+    // البحث عند كتابة الاسم الأول أو اسم العائلة
+    if (firstNameField) {
+        firstNameField.addEventListener(
+            'input',
+            scheduleSearch
+        );
+    }
+
+    if (lastNameField) {
+        lastNameField.addEventListener(
+            'input',
+            scheduleSearch
+        );
+    }
+
+
+    // تهيئة الصفحة
+    updateFields();
+
+    if (roleField && roleField.value === 'SPONSOR') {
+
+        phoneField.readOnly = true;
+        emailField.readOnly = true;
+
+        scheduleSearch();
+
+    }
+
+});
+
+</script>
+
+{% endblock %}

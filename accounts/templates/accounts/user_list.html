@@ -1,0 +1,75 @@
+
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}حسابات المستخدمين{% endblock %}
+
+{% block content %}
+
+<h1>إدارة حسابات المستخدمين</h1>
+
+<a href="{% url 'user_create' %}">+ إنشاء حساب جديد</a>
+
+<table>
+    <thead>
+        <tr>
+            <th>اسم المستخدم</th>
+            <th>الاسم</th>
+            <th>الدور</th>
+            <th>الجمعية</th>
+            <th>الحالة</th>
+            <th>الإجراءات</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for user in users %}
+        <tr>
+            <td>{{ user.username }}</td>
+
+            <td>{{ user.get_full_name }}</td>
+
+            <td>{{ user.get_role_display }}</td>
+
+            <td>{{ user.organization|default:"—" }}</td>
+
+            <td>
+                {% if user.is_active %}
+                    نشط
+                {% else %}
+                    موقوف
+                {% endif %}
+            </td>
+
+            <td>
+                <a href="{% url 'user_update' user.pk %}">
+                    تعديل
+                </a>
+
+                {% if user != request.user %}
+                <form method="POST"
+                      action="{% url 'user_toggle_active' user.pk %}"
+                      style="display:inline;">
+                    {% csrf_token %}
+
+                    <button type="submit">
+                        {% if user.is_active %}
+                            إيقاف
+                        {% else %}
+                            تفعيل
+                        {% endif %}
+                    </button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+
+        {% empty %}
+        <tr>
+            <td colspan="6">لا توجد حسابات مستخدمين.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

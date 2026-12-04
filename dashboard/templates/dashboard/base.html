@@ -1,0 +1,330 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {% block title %}
+            {{ platform_settings.platform_name|default:"عون" }}
+        {% endblock %}
+    </title>
+
+    <link rel="stylesheet" href="{% static 'dashboard/css/style.css' %}">
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- القائمة الجانبية -->
+    <aside class="sidebar">
+
+        <div class="logo">
+
+            <div class="logo-icon">
+                {% if platform_settings.logo %}
+                    <img src="{{ platform_settings.logo.url }}"
+                         alt="شعار عون"
+                         class="brand-logo">
+                {% else %}
+                    <img src="{% static 'images/awn-hands.png' %}" alt="شعار عون " class="fallback-logo">
+                {% endif %}
+            </div>
+
+            <h1>{{ platform_settings.platform_name|default:"عون" }}</h1>
+
+            <p>
+                {{ platform_settings.slogan|default:"منصة ذكية لإدارة كفالة الأيتام" }}
+            </p>
+
+        </div>
+
+        <nav class="sidebar-menu">
+            {% if request.user.organization %}
+    <a href="{% url 'organization_public_page' request.user.organization.slug %}"
+       class="organization-name-link">
+
+        🏢 {{ request.user.organization.name }}
+
+        <small>زيارة صفحة الجمعية</small>
+
+    </a>
+{% endif %}
+
+            <span class="menu-label">القائمة الرئيسية</span>
+
+            <a href="/" class="menu-link">
+                <span class="menu-icon">🏠</span>
+                <span>الرئيسية</span>
+            </a>
+
+            <a href="{% url 'home' %}" class="menu-link">
+                <span class="menu-icon">📊</span>
+                <span>لوحة التحكم</span>
+            </a>
+
+            {% if request.user.role == 'ADMIN' %}
+
+                <span class="menu-label">إدارة المنصة</span>
+
+                <a href="{% url 'organization_list' %}" class="menu-link">
+                    <span class="menu-icon">🏢</span>
+                    <span>الجمعيات</span>
+                </a>
+
+                <a href="{% url 'user_list' %}" class="menu-link">
+                    <span class="menu-icon">👥</span>
+                    <span>المستخدمون</span>
+                </a>
+
+                <a href="{% url 'orphan_list' %}" class="menu-link">
+                    <span class="menu-icon">👧</span>
+                    <span>إدارة الأيتام</span>
+                </a>
+
+                <a href="{% url 'need_list' %}" class="menu-link">
+                    <span class="menu-icon">📋</span>
+                    <span>احتياجات الأيتام</span>
+                </a>
+
+                <a href="{% url 'sponsor_list' %}" class="menu-link">
+                    <span class="menu-icon">🤝</span>
+                    <span>الكفلاء</span>
+                </a>
+
+                <a href="{% url 'request_list' %}" class="menu-link">
+                    <span class="menu-icon">📩</span>
+                    <span>طلبات الكفالة</span>
+                </a>
+
+                <a href="{% url 'sponsorship_list' %}" class="menu-link">
+                    <span class="menu-icon">💙</span>
+                    <span>الكفالات</span>
+                </a>
+
+                <a href="{% url 'payment_list' %}" class="menu-link">
+                    <span class="menu-icon">💳</span>
+                    <span>المدفوعات</span>
+                </a>
+
+                <span class="menu-label">التحليل والإدارة</span>
+
+                <a href="{% url 'reports' %}" class="menu-link">
+                    <span class="menu-icon">📈</span>
+                    <span>التقارير</span>
+                </a>
+
+                <a href="{% url 'ai_analysis' %}" class="menu-link">
+                    <span class="menu-icon">🤖</span>
+                    <span>التحليل الذكي</span>
+                </a>
+
+                <a href="{% url 'platform_settings' %}" class="menu-link">
+                    <span class="menu-icon">⚙️</span>
+                    <span>إعدادات المنصة</span>
+                </a>
+
+            {% elif request.user.role == 'MANAGER' %}
+
+                <span class="menu-label">إدارة الجمعية</span>
+
+                <a href="{% url 'employee_list' %}" class="menu-link">
+                    <span class="menu-icon">👨‍💼</span>
+                    <span>موظفو الجمعية</span>
+                </a>
+
+                <a href="{% url 'ai_analysis' %}" class="menu-link">
+                    <span class="menu-icon">🤖</span>
+                    <span>التحليل الذكي</span>
+                </a>
+
+                <a href="{% url 'organization_update' request.user.organization.id %}" class="menu-link">
+                    <span class="menu-icon">⚙️</span>
+                    <span>إعدادات الجمعية</span>
+                </a>
+
+                <a href="{% url 'reports' %}" class="menu-link">
+                    <span class="menu-icon">📈</span>
+                    <span>التقارير</span>
+                </a>
+
+            {% elif request.user.role == 'ORPHAN_STAFF' %}
+
+                <span class="menu-label">رعاية الأيتام</span>
+
+                <a href="{% url 'orphan_list' %}" class="menu-link">
+                    <span class="menu-icon">👧</span>
+                    <span>إدارة الأيتام</span>
+                </a>
+
+                <a href="{% url 'need_list' %}" class="menu-link">
+                    <span class="menu-icon">📋</span>
+                    <span>احتياجات الأيتام</span>
+                </a>
+
+            {% elif request.user.role == 'SPONSORSHIP_Staff' %}
+
+                <span class="menu-label">إدارة الكفالات</span>
+
+                <a href="{% url 'sponsor_list' %}" class="menu-link">
+                    <span class="menu-icon">🤝</span>
+                    <span>إدارة الكفلاء</span>
+                </a>
+
+                <a href="{% url 'request_list' %}" class="menu-link">
+                    <span class="menu-icon">📩</span>
+                    <span>طلبات الكفالة</span>
+                </a>
+
+                <a href="{% url 'sponsorship_list' %}" class="menu-link">
+                    <span class="menu-icon">💙</span>
+                    <span>إدارة الكفالات</span>
+                </a>
+
+            {% elif request.user.role == 'ACCOUNTANT' %}
+
+                <span class="menu-label">الإدارة المالية</span>
+
+                <a href="{% url 'payment_list' %}" class="menu-link">
+                    <span class="menu-icon">💳</span>
+                    <span>إدارة المدفوعات</span>
+                </a>
+
+            {% elif request.user.role == 'SPONSOR' %}
+
+                <span class="menu-label">حساب الكافل</span>
+
+                <a href="{% url 'request_create' %}" class="menu-link">
+                    <span class="menu-icon">📩</span>
+                    <span>طلب كفالة جديدة</span>
+                </a>
+
+                <a href="{% url 'sponsor_payment_create' %}" class="menu-link">
+                    <span class="menu-icon">💳</span>
+                    <span>تسجيل دفعة</span>
+                </a>
+
+                <a href="{% url 'change_password' %}" class="menu-link">
+                    <span class="menu-icon">🔐</span>
+                    <span>تغيير كلمة المرور</span>
+                </a>
+
+            {% endif %}
+
+            {% if request.user.role == 'ADMIN' or request.user.role == 'MANAGER' or request.user.role == 'ORPHAN_STAFF' or request.user.role == 'SPONSORSHIP_Staff' or request.user.role == 'ACCOUNTANT' or request.user.role == 'SPONSOR' %}
+
+                <span class="menu-label">التواصل</span>
+
+                <a href="{% url 'notification_list' %}" class="menu-link">
+                    <span class="menu-icon">🔔</span>
+                    <span>الإشعارات</span>
+                </a>
+
+            {% endif %}
+
+            <a href="{% url 'profile' %}" class="menu-link">
+                <span class="menu-icon">👤</span>
+                <span>الملف الشخصي</span>
+            </a>
+
+           
+
+        </nav>
+
+    </aside>
+
+
+    <!-- المحتوى الرئيسي -->
+    <div class="main-area">
+
+        <!-- الشريط العلوي -->
+        <header class="topbar">
+
+            <div class="topbar-right">
+
+                <div class="welcome-text">
+                    <h4>
+                        مرحباً،
+                        {{ request.user.get_full_name|default:request.user.username }}
+                        👋
+                    </h4>
+
+                    <p>نسعد بوجودك في منصة عون لكفالة الأيتام</p>
+                </div>
+
+            </div>
+
+            <div class="topbar-left">
+
+                <a href="{% url 'notification_list' %}"
+                   class="topbar-notification"
+                   title="الإشعارات">
+                    🔔
+                </a>
+
+                <a href="{% url 'profile' %}" class="topbar-profile">
+                    👤
+                    <span>حسابي</span>
+                </a>
+               <!-- تسجيل الخروج-->
+                <form method="POST" action="{% url 'logout' %}" class="topbar-logout-form">
+                    {% csrf_token %}
+                    <button type="submit" class="topbar-logout">
+                      🚪  <span>تسجيل الخروج</span>
+                    </button>
+                </form>
+
+            </div>
+
+        </header>
+
+
+        <!-- محتوى الصفحات -->
+        <main class="page-content">
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="message {{ message.tags }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% block content %}
+            {% endblock %}
+
+        </main>
+
+
+        <!-- التذييل -->
+        <footer class="app-footer">
+
+            <p>
+                {{ platform_settings.platform_name|default:"عون" }}
+                - منصة ذكية لإدارة كفالة الأيتام باستخدام الذكاء الاصطناعي
+            </p>
+
+            <small>
+                {{ platform_settings.copyright_text|default:"جميع الحقوق محفوظة © 2026" }}
+            </small>
+
+        </footer>
+
+    </div>
+
+</div>
+
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>
+
+
+
+

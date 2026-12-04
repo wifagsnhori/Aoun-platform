@@ -1,0 +1,24 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}
+تأكيد إيقاف الجمعية
+{%endblock%}
+{%block content%}
+<div class="page-header">
+    <h2>إيقاف الجمعية</h2>
+    <p>هل أنت متأكد من إيقاف هذه الجمعية</p>
+</div>
+
+<div class="statistic-card">
+    <h4>{{organization.name}}</h4>
+    <p>
+        لن تُحذف بيانات هذه الجمعية ، وسيتم الإحتفاظ بسجلاتها
+    </p>
+    
+<div class="statistic-card">
+    <form method="post">
+        {%csrf_token%}
+        <button type="submit">تأكيد إيقاف الجمعية</button>
+        <a href="{% url 'organization_list' %}">إلغاء</a>
+    </form>
+</div>
+{%endblock%}

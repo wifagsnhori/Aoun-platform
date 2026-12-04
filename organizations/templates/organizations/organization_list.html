@@ -1,0 +1,140 @@
+
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}إدارة الجمعيات{% endblock %}
+
+{% block content %}
+
+<div class="organizations-page">
+
+    <div class="page-header">
+
+        <h2>إدارة الجمعيات</h2>
+        <p>عرض وإدارة الجمعيات المسجلة في منصة عون</p>
+
+        {% if request.user.role == 'ADMIN' %}
+        <a href="{% url 'organization_create' %}" class="add-button">
+            + إضافة جمعية جديدة
+        </a>
+        {% endif %}
+
+    </div>
+
+    <div class="statistic-card">
+
+        <h4>الجمعيات المسجلة</h4>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>اسم الجمعية</th>
+                    <th>العنوان</th>
+                    <th>رقم الهاتف</th>
+                    <th>البريد الإلكتروني</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for organization in organizations %}
+
+                <tr>
+
+                    <td>{{ organization.name }}</td>
+                    <td>{{ organization.address|default:"-" }}</td>
+                    <td>{{ organization.phone|default:"-" }}</td>
+                    <td>{{ organization.email|default:"-" }}</td>
+
+                    <td>
+                        {% if organization.status == 'ACTIVE' %}
+                            <span class="status status-active">نشطة</span>
+                        {% else %}
+                            <span class="status status-suspended">موقوفة</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+
+                        <div class="actions">
+
+                            {% if request.user.role == 'ADMIN' %}
+
+                            <a href="{% url 'organization_detail' organization.pk %}"
+                               class="action-btn details-btn">
+                                عرض التفاصيل
+                            </a>
+
+                            {% if organization.status == 'ACTIVE' %}
+                            <a href="{% url 'organization_public_page' organization.slug %}"
+                               class="action-btn public-btn"
+                               target="_blank">
+                                عرض الصفحة العامة
+                            </a>
+                            {% endif %}
+
+                            <a href="{% url 'organization_update' organization.pk %}"
+                               class="action-btn edit-btn">
+                                تعديل
+                            </a>
+
+                            <form method="POST"
+                                  action="{% url 'organization_suspend' organization.pk %}">
+
+                                {% csrf_token %}
+
+                                {% if organization.status == 'ACTIVE' %}
+
+                                    <button type="submit"
+                                            class="action-btn stop-btn"
+                                            onclick="return confirm('هل أنت متأكد من إيقاف هذه الجمعية؟')">
+                                        إيقاف
+                                    </button>
+
+                                {% else %}
+
+                                    <button type="submit"
+                                            class="action-btn activate-btn"
+                                            onclick="return confirm('هل تريد إعادة تفعيل هذه الجمعية؟')">
+                                        إعادة تفعيل
+                                    </button>
+
+                                {% endif %}
+
+                            </form>
+
+                            {% else %}
+
+                            <a href="{% url 'organization_update' organization.pk %}"
+                               class="action-btn edit-btn">
+                                تعديل
+                            </a>
+
+                            {% endif %}
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="6">لا توجد جمعيات مسجلة حالياً</td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}

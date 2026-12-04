@@ -1,0 +1,97 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}بيانات الدفعة{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>بيانات الدفعة</h1>
+    <p>تسجيل أو تعديل بيانات المدفوعات</p>
+</div>
+
+<div class="statistic-card">
+
+    <form method="POST" enctype="multipart/form-data">
+
+        {% csrf_token %}
+
+        <p>
+            {{ form.organization.label_tag }}
+            {{ form.organization }}
+            {{ form.organization.errors }}
+        </p>
+
+        <p>
+            {{ form.sponsorship.label_tag }}
+            {{ form.sponsorship }}
+            {{ form.sponsorship.errors }}
+        </p>
+
+        <p>
+            {{ form.amount.label_tag }}
+            {{ form.amount }}
+            {{ form.amount.errors }}
+        </p>
+
+        <p>
+            {{ form.payment_date.label_tag }}
+            {{ form.payment_date }}
+            {{ form.payment_date.errors }}
+        </p>
+
+        <p>
+            {{ form.payment_method.label_tag }}
+            {{ form.payment_method }}
+            {{ form.payment_method.errors }}
+        </p>
+
+        <div id="receipt-container">
+            <p>
+                {{ form.payment_receipt.label_tag }}
+                {{ form.payment_receipt }}
+                {{ form.payment_receipt.errors }}
+            </p>
+        </div>
+
+        {% if form.status %}
+        <p>
+            {{ form.status.label_tag }}
+            {{ form.status }}
+            {{ form.status.errors }}
+        </p>
+        {% endif %}
+
+        {{ form.non_field_errors }}
+
+        <button type="submit">حفظ البيانات</button>
+
+        <a href="{% url 'payment_list' %}">إلغاء</a>
+
+    </form>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const method = document.getElementById('id_payment_method');
+    const receipt = document.getElementById('receipt-container');
+
+    function updateReceipt() {
+
+        if (method.value === 'ELECTRONIC') {
+            receipt.style.display = 'block';
+        } else {
+            receipt.style.display = 'none';
+        }
+
+    }
+
+    method.addEventListener('change', updateReceipt);
+
+    updateReceipt();
+
+});
+</script>
+
+{% endblock %}

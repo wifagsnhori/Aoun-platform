@@ -1,0 +1,450 @@
+
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}التقارير والإحصائيات{% endblock %}
+
+{% block content %}
+
+
+
+<div class="reports-page">
+
+    <!-- رأس الصفحة -->
+
+    <div class="report-header">
+        <div>
+            <h1>التقارير والإحصائيات</h1>
+            <p>نظرة شاملة على أداء منصة عون وإدارة الكفالات والاحتياجات والمدفوعات.</p>
+        </div>
+
+        <button class="print-btn" onclick="window.print()">
+            🖨 طباعة التقرير
+        </button>
+    </div>
+
+
+    <!-- الإحصائيات العامة -->
+
+    <h2 class="section-title">أولاً: الإحصائيات العامة</h2>
+
+    <div class="statistics-grid">
+
+        <div class="statistic-card">
+            <h3>إجمالي الجمعيات</h3>
+            <p>{{ organizations_count }}</p>
+        </div>
+
+        <div class="statistic-card">
+            <h3>إجمالي الأيتام</h3>
+            <p>{{ orphans_count }}</p>
+        </div>
+
+        <div class="statistic-card">
+            <h3>إجمالي الكفلاء</h3>
+            <p>{{ sponsors_count }}</p>
+        </div>
+
+        <div class="statistic-card">
+            <h3>الكفالات النشطة</h3>
+            <p>{{ active_sponsorships }}</p>
+        </div>
+
+        <div class="statistic-card">
+            <h3>الكفالات المنتهية</h3>
+            <p>{{ ended_sponsorships }}</p>
+        </div>
+
+        <div class="statistic-card">
+            <h3>طلبات الكفالة المعلقة</h3>
+            <p>{{ pending_requests }}</p>
+        </div>
+
+        <div class="statistic-card">
+            <h3>المدفوعات المكتملة</h3>
+            <p>{{ completed_payments }}</p>
+        </div>
+
+        <div class="statistic-card">
+            <h3>إجمالي المدفوعات المكتملة</h3>
+            <p>{{ total_payments|floatformat:2 }}</p>
+        </div>
+
+        <div class="statistic-card">
+            <h3>الاحتياجات التي تم توفيرها</h3>
+            <p>{{ provided_needs }}</p>
+        </div>
+
+        <div class="statistic-card">
+            <h3>الاحتياجات قيد الانتظار</h3>
+            <p>{{ pending_needs }}</p>
+        </div>
+
+    </div>
+
+
+    <!-- الرسوم البيانية -->
+
+    <h2 class="section-title">ثانياً: الرسوم البيانية والإحصائية</h2>
+
+    <div class="charts-grid">
+
+        <div class="chart-card">
+            <h3>توزيع الأيتام حسب الجنس</h3>
+            <div class="chart-container">
+                <canvas id="genderChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3>توزيع الأيتام حسب الحالة</h3>
+            <div class="chart-container">
+                <canvas id="orphanStatusChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3>الكفالات حسب الحالة</h3>
+            <div class="chart-container">
+                <canvas id="sponsorshipChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3>الاحتياجات حسب حالة التوفير</h3>
+            <div class="chart-container">
+                <canvas id="needsChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card full-width">
+            <h3>المدفوعات الشهرية المكتملة</h3>
+            <div class="chart-container">
+                <canvas id="paymentsChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- تقرير الكفالات -->
+
+    <h2 class="section-title">ثالثاً: تقرير الكفالات</h2>
+
+    <div class="report-table-card">
+        <table>
+            <thead>
+                <tr>
+                    <th>الجمعية</th>
+                    <th>الكفيل</th>
+                    <th>اليتيم</th>
+                    <th>تاريخ البداية</th>
+                    <th>تاريخ النهاية</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in sponsorships %}
+                <tr>
+                    <td>{{ item.organization }}</td>
+                    <td>{{ item.sponsor }}</td>
+                    <td>{{ item.orphan }}</td>
+                    <td>{{ item.start_date }}</td>
+                    <td>{{ item.end_date|default:"غير محدد" }}</td>
+                    <td>{{ item.get_status_display }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="empty-row">لا توجد كفالات مسجلة</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+
+    <!-- تقرير المدفوعات -->
+
+    <h2 class="section-title">رابعاً: تقرير المدفوعات</h2>
+
+    <div class="report-table-card">
+        <table>
+            <thead>
+                <tr>
+                    <th>الجمعية</th>
+                    <th>الكفالة</th>
+                    <th>المبلغ</th>
+                    <th>تاريخ الدفع</th>
+                    <th>طريقة الدفع</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in payments %}
+                <tr>
+                    <td>{{ item.organization }}</td>
+                    <td>{{ item.sponsorship }}</td>
+                    <td>{{ item.amount }}</td>
+                    <td>{{ item.payment_date }}</td>
+                    <td>{{ item.get_payment_method_display }}</td>
+                    <td>{{ item.get_status_display }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="empty-row">لا توجد مدفوعات مسجلة</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+
+    <!-- تقرير الاحتياجات -->
+
+    <h2 class="section-title">خامساً: تقرير احتياجات الأيتام</h2>
+
+    <div class="report-table-card">
+        <table>
+            <thead>
+                <tr>
+                    <th>الجمعية</th>
+                    <th>اليتيم</th>
+                    <th>نوع الاحتياج</th>
+                    <th>التكلفة التقديرية</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in needs %}
+                <tr>
+                    <td>{{ item.orphan.organization }}</td>
+                    <td>{{ item.orphan.full_name }}</td>
+                    <td>{{ item.get_category_display }}</td>
+                    <td>{{ item.estimated_cost|default:"غير محدد" }}</td>
+                    <td>{{ item.get_status_display }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="empty-row">لا توجد احتياجات مسجلة</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+
+    <!-- تقرير طلبات الكفالة -->
+
+    <h2 class="section-title">سادساً: تقرير طلبات الكفالة</h2>
+
+    <div class="report-table-card">
+        <table>
+            <thead>
+                <tr>
+                    <th>الجمعية</th>
+                    <th>اليتيم</th>
+                    <th>اسم مقدم الطلب</th>
+                    <th>تاريخ الطلب</th>
+                    <th>الحالة</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for item in requests_list %}
+                <tr>
+                    <td>{{ item.organization }}</td>
+                    <td>{{ item.orphan }}</td>
+                    <td>{{ item.applicant_name }}</td>
+                    <td>{{ item.request_date }}</td>
+                    <td>{{ item.get_status_display }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="empty-row">لا توجد طلبات كفالة مسجلة</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+
+<!-- مكتبة الرسوم البيانية -->
+
+
+<script src="{% static 'dashboard/js/chart.umd.min.js' %}"></script>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+    const darkGreen = '#12424e';
+    const deepGreen = '#0F3540';
+    const olive = '#1c616f';
+    const mediumGreen = '#2a7a96';
+    const softGreen = '#4a8a9a';
+    const gold = '#D6B66B';
+
+    const chartColors = [
+        darkGreen,
+        gold,
+        mediumGreen,
+        softGreen,
+        '#A8C5D1'
+    ];
+
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    color: '#243f46',
+                    font: {
+                        family: 'Arial',
+                        size: 12
+                    },
+                    padding: 18,
+                    usePointStyle: true
+                }
+            }
+        }
+    };
+
+    function createChart(id, type, labels, values) {
+
+        const canvas = document.getElementById(id);
+
+        if (!canvas) return;
+
+        new Chart(canvas, {
+            type: type,
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'العدد',
+                    data: values,
+                    backgroundColor: chartColors,
+                    borderColor: type === 'bar' ? darkGreen : '#FFFFFF',
+                    borderWidth: type === 'bar' ? 0 : 2,
+                    borderRadius: type === 'bar' ? 7 : 0,
+                    hoverOffset: 7
+                }]
+            },
+            options: {
+                ...commonOptions,
+                scales: type === 'bar' ? {
+                    x: {
+                        ticks: {
+                            color: '#243f46'
+                        },
+                        grid: {
+                            display: false
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                            color: '#60776c'
+                        },
+                        grid: {
+                            color: 'rgba(28,97,111,0.10)'
+                        }
+                    }
+                } : {}
+            }
+        });
+    }
+
+    // الأيتام حسب الجنس
+    createChart(
+        'genderChart',
+        'doughnut',
+        {{ gender_labels|safe }},
+        {{ gender_values|safe }}
+    );
+
+    // الأيتام حسب الحالة
+    createChart(
+        'orphanStatusChart',
+        'pie',
+        {{ orphan_status_labels|safe }},
+        {{ orphan_status_values|safe }}
+    );
+
+    // الكفالات حسب الحالة
+    createChart(
+        'sponsorshipChart',
+        'bar',
+        {{ sponsorship_labels|safe }},
+        {{ sponsorship_values|safe }}
+    );
+
+    // الاحتياجات حسب حالة التوفير
+    createChart(
+        'needsChart',
+        'doughnut',
+        {{ needs_labels|safe }},
+        {{ needs_values|safe }}
+    );
+
+    // المدفوعات الشهرية المكتملة
+    const paymentCanvas = document.getElementById('paymentsChart');
+
+    if (paymentCanvas) {
+
+        new Chart(paymentCanvas, {
+            type: 'line',
+            data: {
+                labels: {{ payment_months|safe }},
+                datasets: [{
+                    label: 'إجمالي المدفوعات',
+                    data: {{ payment_totals|safe }},
+                    borderColor: mediumGreen,
+                    backgroundColor: 'rgba(28,97,111,0.13)',
+                    fill: true,
+                    tension: 0.35,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    pointBackgroundColor: gold,
+                    pointBorderColor: darkGreen,
+                    pointBorderWidth: 2,
+                    borderWidth: 3
+                }]
+            },
+            options: {
+                ...commonOptions,
+                scales: {
+                    x: {
+                        ticks: {
+                            color: '#243f46'
+                        },
+                        grid: {
+                            display: false
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: '#60776c'
+                        },
+                        grid: {
+                            color: 'rgba(28,97,111,0.10)'
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+});
+</script>
+
+
+{% endblock %}

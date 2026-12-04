@@ -1,0 +1,178 @@
+from django import forms
+
+from .models import Payment
+from sponsorships.models import Sponsorship
+
+
+# ==========================================
+# نموذج تسجيل دفعة بواسطة موظف الحسابات
+# ==========================================
+
+class PaymentForm(forms.ModelForm):
+
+    class Meta:
+        model = Payment
+
+        fields = [
+            'sponsorship',
+            'amount',
+            'payment_date',
+            'payment_method',
+            'notes',
+        ]
+
+        labels = {
+            'sponsorship': 'الكفالة',
+            'amount': 'المبلغ بالجنيه السوداني',
+            'payment_date': 'تاريخ الدفع',
+            'payment_method': 'طريقة الدفع',
+            'notes': 'ملاحظات',
+        }
+
+        widgets = {
+            'payment_date': forms.DateInput(
+                attrs={'type': 'date'}
+            ),
+            'amount': forms.NumberInput(
+                attrs={'min': '1', 'step': '0.01'}
+            ),
+            'notes': forms.Textarea(
+                attrs={'rows': 3}
+            ),
+        }
+
+    def __init__(self, *args, user=None, organization=None, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        if user and user.role != 'ADMIN':
+            organization = user.organization
+
+        self.fields['sponsorship'].queryset = (
+            Sponsorship.objects.filter(
+                organization=organization
+            )
+        ) if organization else Sponsorship.objects.none()
+
+    def clean(self):
+
+        cleaned_data = super().clean()
+
+        sponsorship = cleaned_data.get('sponsorship')
+        payment_method = cleaned_data.get('payment_method')
+
+        if sponsorship and sponsorship.status != 'ACTIVE':
+            raise forms.ValidationError(
+                'لا يمكن تسجيل دفعة لكفالة غير نشطة.'
+            )
+
+        if payment_method == 'ELECTRONIC':
+            raise forms.ValidationError(
+                'التحويل الإلكتروني يجب أن يقدمه الكفيل مع إيصال التحويل.'
+            )
+
+        return cleaned_data
+
+
+# ==========================================
+# نموذج تعديل بيانات الدفعة
+# ==========================================
+
+class PaymentUpdateForm(forms.ModelForm):
+
+    class Meta:
+        model = Payment
+
+        fields = [
+            'amount',
+            'payment_date',
+            'status',
+            'notes',
+        ]
+
+        labels = {
+            'amount': 'المبلغ بالجنيه السوداني',
+            'payment_date': 'تاريخ الدفع',
+            'status': 'حالة الدفعة',
+            'notes': 'ملاحظات',
+        }
+
+        widgets = {
+            'payment_date': forms.DateInput(
+                attrs={'type': 'date'}
+            ),
+            'amount': forms.NumberInput(
+                attrs={'min': '1', 'step': '0.01'}
+            ),
+            'notes': forms.Textarea(
+                attrs={'rows': 3}
+            ),
+        }
+
+
+# ==========================================
+# نموذج إرسال إيصال تحويل بواسطة الكفيل
+# ==========================================
+
+class SponsorPaymentForm(forms.ModelForm):
+
+    class Meta:
+        model = Payment
+
+        fields = [
+            'sponsorship',
+            'amount',
+            'payment_date',
+            'payment_receipt',
+            'transaction_reference',
+            'notes',
+        ]
+
+        labels = {
+            'sponsorship': 'الكفالة',
+            'amount': 'المبلغ بالجنيه السوداني',
+            'payment_date': 'تاريخ التحويل',
+            'payment_receipt': 'إيصال التحويل',
+            'transaction_reference': 'رقم العملية',
+            'notes': 'ملاحظات',
+        }
+
+        widgets = {
+            'payment_date': forms.DateInput(
+                attrs={'type': 'date'}
+            ),
+            'amount': forms.NumberInput(
+                attrs={'min': '1', 'step': '0.01'}
+            ),
+            'notes': forms.Textarea(
+                attrs={'rows': 3}
+            ),
+        }
+
+    def __init__(self, *args, sponsor=None, **kwargs):
+
+        super().__init__(*args, **kwargs)
+
+        self.sponsor = sponsor
+
+        self.fields['sponsorship'].queryset = (
+            Sponsorship.objects.filter(
+                sponsor=sponsor,
+                status='ACTIVE'
+            )
+        ) if sponsor else Sponsorship.objects.none()
+
+        self.fields['payment_receipt'].required = True
+
+    def clean(self):
+
+        cleaned_data = super().clean()
+
+        sponsorship = cleaned_data.get('sponsorship')
+
+        if sponsorship and sponsorship.sponsor_id != self.sponsor.id:
+            raise forms.ValidationError(
+                'هذه الكفالة لا تتبع حسابك.'
+            )
+
+        return cleaned_data

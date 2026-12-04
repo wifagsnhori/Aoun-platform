@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+orphan/
+.venv/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Git
+.git/
+
+# IDE settings
+.idea/
+.vscode/
+
+# Django generated files
+staticfiles/
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+

@@ -1,0 +1,30 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}
+إيقاف اليتيم
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>إيقاف تسجيل اليتيم</h1>
+</div>
+<div class="statistic-card">
+     <p>هل أنت متأكد من إيقاف هذا اليتيم؟
+    <strong>{{ orphan.full_name }}</strong>
+    </p>
+
+    <form method="POST">
+
+        {% csrf_token %}
+        <button type="submit">
+            تأكيد الإيقاف
+        </button>
+        <a href="{% url 'orphan_list' %}">
+            إلغاء
+        </a>
+    </form>
+</div>
+{% endblock %}
+

@@ -1,0 +1,33 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}بيانات الاحتياج{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>بيانات احتياج اليتيم</h1>
+    <p>تسجيل وتعديل احتياجات الأيتام</p>
+</div>
+
+<div class="stat-card">
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            حفظ البيانات
+        </button>
+
+        <a href="{% url 'need_list' %}">
+            إلغاء
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}

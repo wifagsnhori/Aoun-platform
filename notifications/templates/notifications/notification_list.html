@@ -1,0 +1,94 @@
+
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}الإشعارات{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+
+    <h1>الإشعارات</h1>
+
+    <p>عرض ومتابعة الإشعارات الخاصة بك</p>
+
+    {% if request.user.role == 'ADMIN' or request.user.role == 'MANAGER' %}
+        <a href="{% url 'notification_create' %}" class="add-button">
+            + إنشاء إشعار
+        </a>
+    {% endif %}
+
+</div>
+
+<div class="stat-card">
+
+    <table>
+
+        <thead>
+            <tr>
+                <th>العنوان</th>
+                <th>الرسالة</th>
+                <th>النوع</th>
+                <th>الحالة</th>
+                <th>التاريخ</th>
+                <th>الإجراءات</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for item in notifications %}
+
+            <tr>
+
+                <td>{{ item.title }}</td>
+
+                <td>{{ item.message }}</td>
+
+                <td>{{ item.get_notification_type_display }}</td>
+
+                <td>
+                    {% if item.is_read %}
+                        <span>مقروء</span>
+                    {% else %}
+                        <span>غير مقروء</span>
+                    {% endif %}
+                </td>
+
+                <td>{{ item.created_at|date:"Y-m-d H:i" }}</td>
+
+                <td>
+
+                    {% if not item.is_read %}
+                    <form method="POST" action="{% url 'notification_mark_read' item.pk %}">
+                        {% csrf_token %}
+                        <button type="submit">تحديد كمقروء</button>
+                    </form>
+                    {% endif %}
+
+                    <form method="POST" action="{% url 'notification_delete' item.pk %}">
+                        {% csrf_token %}
+                        <button type="submit">حذف</button>
+                    </form>
+
+                </td>
+
+            </tr>
+
+            {% empty %}
+
+            <tr>
+                <td colspan="6">لا توجد إشعارات حالياً</td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}
+
+

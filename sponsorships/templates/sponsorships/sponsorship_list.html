@@ -1,0 +1,89 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}إدارة الكفالات{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>إدارة الكفالات</h1>
+    <p>عرض ومتابعة الكفالات المسجلة في المنصة</p>
+</div>
+
+<div class="stat-card">
+
+    <table>
+        <thead>
+            <tr>
+                <th>الجمعية</th>
+                <th>الكفيل</th>
+                <th>اليتيم</th>
+                <th>بداية الكفالة</th>
+                <th>نهاية الكفالة</th>
+                <th>الحالة</th>
+
+                {% if request.user.role == 'SPONSORSHIP_Staff' %}
+                    <th>الإجراءات</th>
+                {% endif %}
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for item in sponsorships %}
+            <tr>
+                <td>{{ item.organization.name }}</td>
+                <td>{{ item.sponsor.full_name }}</td>
+                <td>{{ item.orphan.full_name }}</td>
+                <td>{{ item.start_date|date:"Y-m-d" }}</td>
+
+                <td>
+                    {% if item.end_date %}
+                        {{ item.end_date|date:"Y-m-d" }}
+                    {% else %}
+                        غير محدد
+                    {% endif %}
+                </td>
+
+                <td>{{ item.get_status_display }}</td>
+
+                {% if request.user.role == 'SPONSORSHIP_Staff' %}
+                <td>
+                    <a href="{% url 'sponsorship_update' item.pk %}">
+                        تعديل
+                    </a>
+
+                    {% if item.status == 'ACTIVE' %}
+                        <form method="POST" action="{% url 'sponsorship_end' item.pk %}">
+                            {% csrf_token %}
+                            <button type="submit">إنهاء الكفالة</button>
+                        </form>
+
+                        <form method="POST" action="{% url 'sponsorship_suspend' item.pk %}">
+                            {% csrf_token %}
+                            <button type="submit">إيقاف الكفالة</button>
+                        </form>
+
+                    {% elif item.status == 'SUSPENDED' %}
+                        <form method="POST" action="{% url 'sponsorship_end' item.pk %}">
+                            {% csrf_token %}
+                            <button type="submit">إنهاء الكفالة</button>
+                        </form>
+                    {% endif %}
+                </td>
+                {% endif %}
+            </tr>
+
+            {% empty %}
+            <tr>
+                <td colspan="{% if request.user.role == 'SPONSORSHIP_Staff' %}7{% else %}6{% endif %}">
+                    لا توجد كفالات مسجلة حالياً
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+</div>
+
+{% endblock %}
+

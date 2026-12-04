@@ -1,0 +1,339 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ organization.name }} | منصة عون</title>
+
+    <link rel="stylesheet" href="{% static 'organizations/css/public_page.css' %}">
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+
+        <a href="{% url 'public_home' %}" class="brand">
+            <div class="brand-icon">ع</div>
+
+            <div class="brand-info">
+                <span class="brand-name">{{ organization.name }}</span>
+                <small>إحدى الجمعيات المسجلة بمنصة عون</small>
+            </div>
+        </a>
+
+        <div class="nav-links">
+            <a href="#home">الرئيسية</a>
+            <a href="#about">عن الجمعية</a>
+            <a href="#vision">رؤيتنا ورسالتنا</a>
+            <a href="#statistics">إحصائياتنا</a>
+            <a href="#services">خدماتنا</a>
+            <a href="#contact">تواصل معنا</a>
+        </div>
+
+        <div class="nav-actions">
+
+            <a href="{% url 'public_request_create' organization.slug %}">
+                تقديم طلب كفالة
+            </a>
+
+            <a href="{% url 'request_track' %}">
+                متابعة الطلب
+            </a>
+            {% if user.is_authenticated %}
+                <a href="/dashboard/" class="nav-links">لوحة التحكم</a>
+            {% else %}
+                <a href="{% url 'login' %}" class="nav-links">لوحة التحكم</a>
+            {% endif %}
+            <a href="{% url 'public_home' %}">
+                الرئيسية - عون
+            </a>
+
+            {% if user.is_authenticated %}
+                <a href="{% url 'logout' %}" class="nav-login-btn">
+                    تسجيل الخروج
+                </a>
+            {% else %}
+                <a href="{% url 'login' %}" class="nav-login-btn">
+                    تسجيل الدخول
+                </a>
+            {% endif %}
+
+        </div>
+
+    </nav>
+
+
+    <!-- HERO -->
+    <section class="hero-section" id="home">
+
+        {% if organization.cover_image %}
+            <img
+                src="{{ organization.cover_image.url }}"
+                class="hero-background"
+                alt="غلاف {{ organization.name }}"
+            >
+        {% else %}
+            <img
+                src="{% static 'organizations/images/default-cover.png' %}"
+                class="hero-background"
+                alt="غلاف {{ organization.name }}"
+            >
+        {% endif %}
+
+        <div class="hero-overlay"></div>
+
+        <div class="hero-content">
+
+
+            <h1>{{ organization.name }}</h1>
+
+            <p>
+                {{ organization.description|default:"نعمل معاً من أجل رعاية الأيتام وتوفير مستقبل أفضل لهم." }}
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- ABOUT -->
+    <section class="section about-section" id="about">
+
+        <div class="section-heading">
+            <h2>عن الجمعية</h2>
+            <p>معاً نحو رعاية أفضل ومستقبل أكثر أملاً</p>
+        </div>
+
+        <div class="about-content">
+
+            <p>
+                {{ organization.description|default:"تسعى الجمعية إلى تقديم الرعاية والدعم للأيتام والعمل على توفير احتياجاتهم الأساسية وتعزيز فرصهم في الحصول على حياة كريمة ومستقبل أفضل." }}
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- VISION AND MISSION -->
+    <section class="section values-section" id="vision">
+
+        <div class="section-heading">
+            <h2>رؤيتنا ورسالتنا</h2>
+            <p>نعمل من أجل مستقبل أفضل لكل يتيم</p>
+        </div>
+
+        <div class="values-grid">
+
+            <div class="value-card">
+
+                <h3>رؤيتنا</h3>
+
+                <p>
+                    أن نكون جزءاً فاعلاً في بناء مجتمع متكافل
+                    يضمن للأيتام حياة كريمة ومستقبلاً مشرقاً.
+                </p>
+            </div>
+
+            <div class="value-card">
+
+                <h3>رسالتنا</h3>
+
+                <p>
+                    توفير الرعاية والدعم للأيتام من خلال تنظيم
+                    الكفالات وربط احتياجاتهم بالمساهمين.
+                </p>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- STATISTICS -->
+    <section class="section statistics-section" id="statistics">
+
+        <div class="section-heading">
+            <h2>إحصائيات الجمعية</h2>
+            <p>أرقام تعكس جهود الجمعية في رعاية الأيتام وتنظيم الكفالات</p>
+        </div>
+
+        <div class="statistics-grid">
+
+            <div class="stat-card">
+                <h3>{{ orphans_count|default:0 }}</h3>
+                <p>إجمالي الأيتام</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>{{ sponsored_orphans_count|default:0 }}</h3>
+                <p>الأيتام المكفولون حالياً</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>{{ sponsors_count|default:0 }}</h3>
+                <p>الكفلاء المرتبطون بالجمعية</p>
+            </div>
+
+            <div class="stat-card">
+                <h3>{{ requests_count|default:0 }}</h3>
+                <p>طلبات الكفالة</p>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- SERVICES -->
+    <section class="section services-section" id="services">
+
+        <div class="section-heading">
+            <h2>خدمات الجمعية</h2>
+            <p>نعمل على توفير خدمات تسهم في تحسين حياة الأيتام</p>
+        </div>
+
+        <div class="services-grid">
+
+            <div class="service-card">
+
+                <h3>كفالة الأيتام</h3>
+
+                <p>
+                    تنظيم طلبات الكفالة وربط الأيتام بالكفلاء
+                    لتوفير الدعم المستمر لهم.
+                </p>
+            </div>
+
+            <div class="service-card">
+
+                <h3>متابعة احتياجات الأيتام</h3>
+
+                <p>
+                    حصر الاحتياجات الأساسية ومتابعتها
+                    والعمل على توفير الرعاية المناسبة.
+                </p>
+            </div>
+
+
+
+
+            <div class="service-card">
+
+                <h3>متابعة الكفالات</h3>
+
+                <p>
+                    متابعة طلبات الكفالة والكفالات القائمة
+                    وتنظيم بياناتها لضمان استمرارية الدعم.
+                </p>
+            </div>
+
+
+
+
+        </div>
+
+    </section>
+
+
+    <!-- CALL TO ACTION -->
+    <section class="cta-section">
+
+        <div class="cta-content">
+
+            <span>كن جزءاً من الخير</span>
+
+            <h2>كن سبباً في صناعة الأمل</h2>
+
+            <p>
+                مساهمتك في كفالة يتيم قد تصنع فرقاً كبيراً في حياته.
+            </p>
+
+            
+
+        </div>
+
+    </section>
+
+
+    <!-- CONTACT -->
+    <section class="section contact-section" id="contact">
+
+        <div class="section-heading">
+            <h2>تواصل معنا</h2>
+            <p>يسعدنا استقبال استفساراتكم وتواصلكم معنا</p>
+        </div>
+
+        <div class="contact-grid">
+
+            {% if organization.phone %}
+                <div class="contact-item">
+                    <div class="contact-icon">☎</div>
+
+                    <div>
+                        <h4>رقم الهاتف</h4>
+
+                        <a href="tel:{{ organization.phone }}">
+                            {{ organization.phone }}
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if organization.email %}
+                <div class="contact-item">
+                    <div class="contact-icon">✉</div>
+
+                    <div>
+                        <h4>البريد الإلكتروني</h4>
+
+                        <a href="mailto:{{ organization.email }}">
+                            {{ organization.email }}
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if organization.address %}
+                <div class="contact-item">
+                    <div class="contact-icon"></div>
+
+                    <div>
+                        <h4>العنوان</h4>
+                        <p>  ولاية الخرطوم :   {{ organization.address }} </p>
+                    </div>
+                </div>
+            {% endif %}
+
+        </div>
+
+    </section>
+
+
+    <!-- FOOTER -->
+    <footer class="footer">
+
+        <div class="footer-brand">
+            {{ organization.name }}
+        </div>
+
+        <p>
+            جميع الحقوق محفوظة © {{ organization.name }}
+        </p>
+
+        <p class="footer-platform">
+            إحدى الجمعيات المسجلة بمنصة
+            <a href="{% url 'public_home' %}">عون</a>
+            لإدارة كفالة الأيتام
+        </p>
+
+    </footer>
+
+</body>
+</html>
+

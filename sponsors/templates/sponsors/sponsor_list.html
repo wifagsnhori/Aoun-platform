@@ -1,0 +1,85 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}إدارة الكفلاء{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>إدارة الكفلاء</h1>
+    <p>عرض وإدارة بيانات الكفلاء المسجلين في المنصة</p>
+
+    {% if request.user.role == 'SPONSORSHIP_Staff' %}
+        <a href="{% url 'sponsor_create' %}" class="add-button">
+            + تسجيل كفيل جديد
+        </a>
+    {% endif %}
+</div>
+
+<div class="stat-card">
+    <h3>قائمة الكفلاء</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>الاسم الكامل</th>
+                <th>الجمعية</th>
+                <th>رقم الهاتف</th>
+                <th>البريد الإلكتروني</th>
+                <th>تاريخ التسجيل</th>
+                {% if request.user.role == 'SPONSORSHIP_Staff' %}
+                    <th>الإجراءات</th>
+                {% endif %}
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for sponsor in sponsors %}
+            <tr>
+                <td>{{ sponsor.full_name }}</td>
+
+                <td>
+                    {% if request.user.role == 'ADMIN' %}
+
+                        {% for organization in sponsor.organizations.all %}
+                            {{ organization.name }}{% if not forloop.last %}، {% endif %}
+                        {% empty %}
+                            {% if sponsor.organization %}
+                                {{ sponsor.organization.name }}
+                            {% else %}
+                                غير محددة
+                            {% endif %}
+                        {% endfor %}
+
+                    {% else %}
+                        {{ request.user.organization.name }}
+                    {% endif %}
+                </td>
+
+                <td>{{ sponsor.phone }}</td>
+                <td>{{ sponsor.email|default:"—" }}</td>
+                <td>{{ sponsor.created_at|date:"Y-m-d" }}</td>
+
+                {% if request.user.role == 'SPONSORSHIP_Staff' %}
+                    <td>
+                        <a href="{% url 'sponsor_update' sponsor.pk %}">
+                            تعديل
+                        </a>
+                    </td>
+                {% endif %}
+            </tr>
+
+            {% empty %}
+            <tr>
+                <td colspan="{% if request.user.role == 'SPONSORSHIP_Staff' %}6{% else %}5{% endif %}">
+                    لا يوجد كفلاء مسجلون حالياً.
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}
+
+

@@ -1,0 +1,124 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}إدارة الموظفين{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h2>إدارة الموظفين</h2>
+    <p>إدارة حسابات موظفي الجمعية ومتابعة بياناتهم.</p>
+</div>
+
+<div class="card">
+
+    {% if request.user.role == 'MANAGER' %}
+        <a href="{% url 'employee_create' %}" class="btn">
+            + إضافة موظف جديد
+        </a>
+    {% endif %}
+
+    <h3>قائمة الموظفين</h3>
+
+    {% if employees %}
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>اسم المستخدم</th>
+                    <th>الاسم الكامل</th>
+                    <th>البريد الإلكتروني</th>
+                    <th>رقم الهاتف</th>
+                    <th>الوظيفة</th>
+
+                    {% if request.user.role == 'ADMIN' %}
+                        <th>الجمعية</th>
+                    {% endif %}
+
+                    <th>الحالة</th>
+
+                    {% if request.user.role == 'MANAGER' %}
+                        <th>الإجراءات</th>
+                    {% endif %}
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for employee in employees %}
+
+                <tr>
+
+                    <td>{{ employee.username }}</td>
+
+                    <td>
+                        {{ employee.first_name }}
+                        {{ employee.last_name }}
+                    </td>
+
+                    <td>{{ employee.email|default:"-" }}</td>
+
+                    <td>{{ employee.phone|default:"-" }}</td>
+
+                    <td>{{ employee.get_role_display }}</td>
+
+                    {% if request.user.role == 'ADMIN' %}
+                        <td>{{ employee.organization|default:"-" }}</td>
+                    {% endif %}
+
+                    <td>
+                        {% if employee.is_active %}
+                            نشط
+                        {% else %}
+                            غير نشط
+                        {% endif %}
+                    </td>
+
+                    {% if request.user.role == 'MANAGER' %}
+                    <td>
+
+                        <a href="{% url 'employee_update' employee.pk %}">
+                            تعديل
+                        </a>
+
+                        <form method="POST"
+                              action="{% url 'employee_toggle_active' employee.pk %}"
+                              style="display:inline;">
+
+                            {% csrf_token %}
+
+                            <button type="submit">
+                                {% if employee.is_active %}
+                                    إيقاف
+                                {% else %}
+                                    تفعيل
+                                {% endif %}
+                            </button>
+
+                        </form>
+
+                    </td>
+                    {% endif %}
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+        <p>لا يوجد موظفون مسجلون حالياً.</p>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

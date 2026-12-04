@@ -1,0 +1,300 @@
+
+{% extends 'dashboard/public_base.html' %}
+
+{% block title %}متابعة طلب الكفالة | عون{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>متابعة طلب الكفالة</h1>
+    <p>أدخل رقم الطلب ورمز المتابعة لمعرفة حالة طلبك</p>
+</div>
+
+<div class="form-container">
+
+    {% if error %}
+        <div class="alert alert-danger">
+            {{ error }}
+        </div>
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label for="request_number">رقم الطلب</label>
+            <input
+                type="text"
+                name="request_number"
+                id="request_number"
+                class="form-control"
+                placeholder="أدخل رقم الطلب"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="follow_up_token">رمز المتابعة السري</label>
+            <input
+                type="text"
+                name="follow_up_token"
+                id="follow_up_token"
+                class="form-control"
+                placeholder="أدخلي رمز المتابعة"
+                required
+            >
+        </div>
+
+        <button type="submit" class="btn-primary">
+            متابعة الطلب
+        </button>
+        <div class="forgot-request">
+            <span>نسيت رقم الطلب أو رمز المتابعة</span>
+            <a href="{% url 'public_home' %}#contact">تواصل معنا</a>
+        </div>
+    </form>
+
+    {% if result %}
+        <div class="request-result">
+
+            <h3>نتيجة متابعة الطلب</h3>
+
+            <p>
+                <strong>رقم الطلب:</strong>
+                {{ result.request_number }}
+            </p>
+
+            <p>
+                <strong>اسم مقدم الطلب:</strong>
+                {{ result.applicant_name }}
+            </p>
+
+            <p>
+                <strong>الجمعية:</strong>
+                {{ result.organization }}
+            </p>
+
+            <p>
+                <strong>اليتيم:</strong>
+                {{ result.orphan }}
+            </p>
+
+            <p>
+                <strong>المبلغ الشهري:</strong>
+                {{ result.monthly_amount }} جنيه سوداني
+            </p>
+
+            <p>
+                <strong>تاريخ التقديم:</strong>
+                {{ result.request_date|date:"Y-m-d" }}
+            </p>
+
+            <p>
+                <strong>حالة الطلب:</strong>
+
+                {% if result.status == 'PENDING' %}
+                    <span class="status-pending">
+                        قيد المراجعة
+                    </span>
+
+                {% elif result.status == 'APPROVED' %}
+                    <span class="status-approved">
+                        تمت الموافقة على الطلب
+                    </span>
+
+                {% elif result.status == 'REJECTED' %}
+                    <span class="status-rejected">
+                        تم رفض الطلب
+                    </span>
+
+                {% elif result.status == 'CANCELLED' %}
+                    <span class="status-cancelled">
+                        تم إلغاء الطلب
+                    </span>
+                {% endif %}
+            </p>
+
+        </div>
+    {% endif %}
+
+</div>
+
+<style>
+/* عنوان الصفحة */
+.page-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.page-header h1 {
+    color: #12424e;
+    font-size: 28px;
+    font-weight: bold;
+}
+
+.page-header p {
+    color: #718580;
+    font-size: 15px;
+}
+
+/* صندوق النموذج */
+.form-container {
+    max-width: 700px;
+    margin: 25px auto;
+    padding: 30px;
+    background: #ffffff;
+    border-radius: 16px;
+    border: 1px solid #e2e9e9;
+    box-shadow: 0 5px 20px rgba(18, 66, 78, 0.08);
+}
+
+/* الحقول */
+.form-group {
+    margin-bottom: 22px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 9px;
+    font-weight: bold;
+    color: #12424e;
+}
+
+.form-control {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid #d7e0dc;
+    border-radius: 9px;
+    box-sizing: border-box;
+    background: #ffffff;
+    color: #263d36;
+    font-size: 14px;
+    outline: none;
+    transition: 0.3s;
+}
+
+.form-control:focus {
+    border-color: #4a8a9a;
+    box-shadow: 0 0 0 3px rgba(74, 138, 154, 0.12);
+}
+
+/* زر المتابعة */
+.btn-primary {
+    display: inline-block;
+    padding: 13px 30px;
+    border: none;
+    border-radius: 9px;
+    background: #12424e;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.btn-primary:hover {
+    background: #1c616f;
+    transform: translateY(-2px);
+}
+
+/* نتيجة المتابعة */
+.request-result {
+    margin-top: 30px;
+    padding: 25px;
+    border: 1px solid #dce7e7;
+    border-right: 5px solid #d6b66b;
+    border-radius: 12px;
+    background: #f4f7f7;
+}
+
+.request-result h3 {
+    color: #12424e;
+    margin-top: 0;
+    margin-bottom: 20px;
+}
+
+.request-result p {
+    margin: 14px 0;
+    color: #40565a;
+    line-height: 1.8;
+}
+
+.request-result strong {
+    color: #12424e;
+}
+
+/* حالات الطلب */
+.status-pending {
+    color: #b7791f;
+    font-weight: bold;
+}
+
+.status-approved {
+    color: #198754;
+    font-weight: bold;
+}
+
+.status-rejected {
+    color: #dc3545;
+    font-weight: bold;
+}
+
+.status-cancelled {
+    color: #666666;
+    font-weight: bold;
+}
+
+/* رسائل الخطأ */
+.alert-danger {
+    padding: 13px 16px;
+    margin-bottom: 20px;
+    background: #fff1f0;
+    color: #b42318;
+    border: 1px solid #f5c2c0;
+    border-radius: 9px;
+}
+
+/* الشاشات الصغيرة */
+@media (max-width: 600px) {
+    .form-container {
+        padding: 20px;
+        margin: 15px auto;
+    }
+
+    .page-header h1 {
+        font-size: 23px;
+    }
+
+    .btn-primary {
+        width: 100%;
+    }
+}
+
+.forgot-request {
+    text-align: center;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #e2e9e9;
+    color: #718580;
+    font-size: 14px;
+}
+
+.forgot-request a {
+    display: inline-block;
+    margin-right: 5px;
+    color: #1c616f;
+    font-weight: bold;
+    text-decoration: none;
+    transition: 0.3s;
+}
+
+.forgot-request a:hover {
+    color: #d6b66b;
+    text-decoration: underline;
+}
+
+
+</style>
+
+{% endblock %}
+

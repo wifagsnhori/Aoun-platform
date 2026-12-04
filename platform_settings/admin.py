@@ -1,0 +1,21 @@
+from django.contrib import admin
+
+# Register your models here.
+from django.contrib import admin
+from .models import PlatformSettings
+
+
+@admin.register(PlatformSettings)
+class PlatformSettingsAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'platform_name',
+        'organization_name',
+        'updated_at',
+    )
+
+    def has_add_permission(self, request):
+        return not PlatformSettings.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False

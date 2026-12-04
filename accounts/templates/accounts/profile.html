@@ -1,0 +1,72 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block title %}الملف الشخصي{% endblock %}
+
+{% block content %}
+
+
+<div class="profile-page">
+
+    <div class="profile-header">
+        <h1>الملف الشخصي</h1>
+        <p>عرض وتحديث البيانات الشخصية الخاصة بحسابك في منصة عون.</p>
+    </div>
+
+    <!-- معلومات الحساب وتعديل البيانات -->
+    <div class="profile-card">
+
+        <h3>معلومات الحساب</h3>
+
+        <div class="profile-info">
+
+            <div class="info-item">
+                <span>اسم المستخدم</span>
+                <strong>{{ request.user.username }}</strong>
+            </div>
+
+            <div class="info-item">
+                <span>الدور الوظيفي</span>
+                <strong>{{ request.user.get_role_display }}</strong>
+            </div>
+
+        </div>
+
+        <hr>
+
+        <h3>تعديل البيانات الشخصية</h3>
+
+        <form method="POST">
+            {% csrf_token %}
+
+            {{ form.as_p }}
+
+            <div class="profile-actions">
+                <button type="submit" class="save-btn">
+                    حفظ التعديلات
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+
+    <!-- تغيير كلمة المرور -->
+    <div class="profile-card password-section">
+
+        <h3>أمان الحساب</h3>
+
+        <p>
+            يمكنك تغيير كلمة المرور الخاصة بحسابك للمحافظة على أمانه.
+        </p>
+
+        <a href="{% url 'change_password' %}" class="password-btn">
+            🔐 تغيير كلمة المرور
+        </a>
+
+    </div>
+
+</div>
+
+{% endblock %}
+

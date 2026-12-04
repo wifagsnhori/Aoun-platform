@@ -1,0 +1,946 @@
+{% extends 'dashboard/base.html' %}
+<h1 style="color: red;">test new </h1>
+{% block title %}
+التحليل الذكي
+{% endblock %}
+
+{% block content %}
+
+<style>
+.analysis-page {
+    direction: rtl;
+}
+
+.analysis-header {
+    background: linear-gradient(135deg, #14243a, #263f5c);
+    color: white;
+    padding: 28px;
+    border-radius: 15px;
+    margin-bottom: 25px;
+}
+
+.analysis-header h2 {
+    color: white !important;
+    font-weight: bold;
+}
+
+.analysis-header p {
+    color: #dce3eb;
+    margin: 0;
+}
+
+.stat-card {
+    background: white;
+    padding: 22px;
+    border-radius: 13px;
+    box-shadow: 0 3px 14px rgba(0,0,0,.06);
+    border-right: 5px solid #d4af37;
+    height: 100%;
+}
+
+.stat-card h6 {
+    color: #718096;
+}
+
+.stat-card h2 {
+    color: #14243a;
+    font-weight: bold;
+    margin-top: 12px;
+}
+
+.analysis-box {
+    background: white;
+    border-radius: 15px;
+    padding: 24px;
+    margin-top: 22px;
+    box-shadow: 0 4px 18px rgba(20,36,58,.07);
+}
+
+.analysis-title {
+    color: #14243a;
+    font-weight: bold;
+    border-right: 4px solid #d4af37;
+    padding-right: 12px;
+    margin-bottom: 22px;
+}
+
+.analysis-item {
+    margin-bottom: 22px;
+}
+
+.analysis-info {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 9px;
+    color: #34445a;
+}
+
+.analysis-progress {
+    height: 13px;
+    background: #edf0f4;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.analysis-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #d4af37, #f0d77d);
+    border-radius: 20px;
+}
+
+.analysis-number {
+    color: #14243a;
+    font-weight: bold;
+}
+
+.analysis-note {
+    color: #8993a1;
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+.table thead {
+    background: #14243a;
+    color: white;
+}
+
+.table th,
+.table td {
+    vertical-align: middle;
+    text-align: center;
+}
+
+.ml-header {
+    color: #198754;
+    font-weight: bold;
+}
+
+.ml-badge {
+    display: inline-block;
+    background: #e8f0fa;
+    color: #14243a;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-weight: bold;
+}
+
+</style>
+
+
+<div class="container-fluid analysis-page">
+
+    <!-- رأس الصفحة -->
+
+    <div class="analysis-header">
+
+        <h2>🤖 التحليل الذكي</h2>
+
+        <p>
+            تحليل بيانات الأيتام والكفلاء والكفالات والمدفوعات
+            واستخراج المؤشرات لدعم اتخاذ القرار باستخدام تقنيات الذكاء الاصطناعي.
+        </p>
+
+    </div>
+
+
+    <!-- البطاقات الإحصائية -->
+
+    <div class="row">
+
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <h6>إجمالي الأيتام</h6>
+                <h2>{{ total_orphans }}</h2>
+                <small>عدد الحالات المسجلة</small>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <h6>إجمالي الكفالات</h6>
+                <h2>{{ total_sponsorships }}</h2>
+                <small>جميع الكفالات المسجلة</small>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <h6>الكفالات النشطة</h6>
+                <h2 style="color:#198754;">
+                    {{ active_sponsorships }}
+                </h2>
+                <small>الكفالات المستمرة</small>
+            </div>
+        </div>
+
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <h6>الكفالات المنتهية</h6>
+                <h2 style="color:#dc3545;">
+                    {{ ended_sponsorships }}
+                </h2>
+                <small>الكفالات التي انتهت</small>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- تغطية الأيتام -->
+
+    <div class="analysis-box">
+
+        <h5 class="analysis-title">
+            نسبة تغطية الأيتام بالكفالة
+        </h5>
+
+        <div class="row text-center">
+
+            <div class="col-md-6 mb-3">
+
+                <div style="background:#f0f8f3;padding:22px;border-radius:12px;">
+
+                    <h2 style="color:#198754;font-weight:bold;">
+                        {{ sponsored_orphans }}
+                    </h2>
+
+                    <span>الأيتام المكفولون</span>
+
+                </div>
+
+            </div>
+
+            <div class="col-md-6 mb-3">
+
+                <div style="background:#fff3f3;padding:22px;border-radius:12px;">
+
+                    <h2 style="color:#dc3545;font-weight:bold;">
+                        {{ unsponsored_orphans }}
+                    </h2>
+
+                    <span>الأيتام غير المكفولين</span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <h3 class="text-center mt-3"
+            style="color:#b89635;font-weight:bold;">
+
+            {{ coverage }}%
+
+        </h3>
+
+        <div class="analysis-progress">
+
+            <div class="analysis-fill"
+                 style="width:{{ coverage }}%;">
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- تحليل الاحتياجات حسب النوع -->
+
+    <div class="analysis-box">
+
+        <h5 class="analysis-title">
+            تحليل الاحتياجات حسب النوع
+        </h5>
+
+        {% for item in needs_prediction %}
+
+        <div class="analysis-item">
+
+            <div class="analysis-info">
+
+                <strong>{{ item.category }}</strong>
+
+                <span class="analysis-number">
+                    {{ item.total }}
+                </span>
+
+            </div>
+
+            <div class="analysis-progress">
+
+                <div class="analysis-fill"
+                     style="width:{{ item.percentage }}%;">
+                </div>
+
+            </div>
+
+            <small class="analysis-note">
+
+                قيد الانتظار: {{ item.pending }}
+
+                |
+
+                تم توفيرها: {{ item.provided }}
+
+            </small>
+
+        </div>
+
+        {% empty %}
+
+        <p>لا توجد بيانات احتياجات حالياً.</p>
+
+        {% endfor %}
+
+    </div>
+
+
+    <!-- تطور المدفوعات -->
+
+    <div class="analysis-box">
+
+        <h5 class="analysis-title">
+            تطور المدفوعات الشهرية
+        </h5>
+
+        {% for item in monthly_payment_display %}
+
+        <div class="analysis-item">
+
+            <div class="analysis-info">
+
+                <strong>{{ item.label }}</strong>
+
+                <span class="analysis-number">
+                    {{ item.value }}
+                </span>
+
+            </div>
+
+            <div class="analysis-progress">
+
+                <div class="analysis-fill"
+                     style="width:{{ item.percentage }}%;">
+                </div>
+
+            </div>
+
+        </div>
+
+        {% empty %}
+
+        <p>لا توجد مدفوعات مسجلة حالياً.</p>
+
+        {% endfor %}
+
+        <p class="analysis-note">
+            يعرض المؤشر إجمالي مبالغ المدفوعات المسجلة حسب الشهر.
+        </p>
+
+    </div>
+
+
+    <!-- تحليل المخاطر -->
+
+    <div class="analysis-box">
+
+        <h5 class="analysis-title">
+            تحليل مخاطر الكفالات
+        </h5>
+
+        <h2 style="color:#b89635;font-weight:bold;">
+            {{ risk_percentage }}%
+        </h2>
+
+        <p>
+            مستوى المخاطر:
+            <strong>{{ risk_level }}</strong>
+        </p>
+
+        <div class="alert alert-info">
+            {{ risk_message }}
+        </div>
+
+    </div>
+
+
+    <!-- التوصيات -->
+
+    <div class="analysis-box">
+
+        <h5 class="analysis-title">
+            التوصيات الذكية
+        </h5>
+
+        {% for recommendation in recommendations %}
+
+        <div class="alert alert-info">
+            {{ recommendation }}
+        </div>
+
+        {% empty %}
+
+        <div class="alert alert-success">
+            لا توجد توصيات إضافية حالياً.
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+
+    <!-- تصنيف الأيتام التقليدي -->
+
+    <div class="analysis-box">
+
+        <h5 class="analysis-title">
+            تصنيف الأيتام حسب مستوى الاحتياج
+        </h5>
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered table-hover">
+
+                <thead>
+                    <tr>
+                        <th>اسم اليتيم</th>
+                        <th>الاحتياجات المعلقة</th>
+                        <th>مستوى الاحتياج</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in need_classifications %}
+
+                    <tr>
+                        <td>{{ item.orphan_name }}</td>
+                        <td>{{ item.needs_count }}</td>
+                        <td>{{ item.level }}</td>
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="3">لا توجد بيانات.</td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- تحليل الكفلاء -->
+
+    <div class="analysis-box">
+
+        <h5 class="analysis-title">
+            تحليل انتظام الدفع لدى الكفلاء
+        </h5>
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered table-hover">
+
+                <thead>
+                    <tr>
+                        <th>اسم الكفيل</th>
+                        <th>عدد الكفالات</th>
+                        <th>الدفعات المكتملة</th>
+                        <th>قيد الانتظار</th>
+                        <th>الدفعات الفاشلة</th>
+                        <th>نسبة الانتظام</th>
+                        <th>التقييم</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in sponsor_analysis %}
+
+                    <tr>
+                        <td>{{ item.name }}</td>
+                        <td>{{ item.sponsorships }}</td>
+                        <td>{{ item.completed }}</td>
+                        <td>{{ item.pending }}</td>
+                        <td>{{ item.failed }}</td>
+                        <td>{{ item.percentage }}%</td>
+                        <td>{{ item.level }}</td>
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="7">لا توجد بيانات كفلاء.</td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- المطابقة التقليدية -->
+
+    <div class="analysis-box">
+
+        <h5 class="analysis-title">
+            المطابقة بين الكفلاء والأيتام
+        </h5>
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered table-hover">
+
+                <thead>
+                    <tr>
+                        <th>اسم اليتيم</th>
+                        <th>الكفيل المقترح</th>
+                        <th>الاحتياجات المعلقة</th>
+                        <th>الأولوية</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in matching_suggestions %}
+
+                    <tr>
+                        <td>{{ item.orphan_name }}</td>
+                        <td>{{ item.sponsor_name }}</td>
+                        <td>{{ item.needs_count }}</td>
+                        <td>{{ item.priority }}</td>
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="4">
+                            لا توجد حالات تحتاج إلى مطابقة حالياً.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- مؤشرات دعم القرار التقليدي -->
+
+    <div class="analysis-box">
+
+        <h5 class="analysis-title">
+            مؤشرات دعم اتخاذ القرار
+        </h5>
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered table-hover">
+
+                <thead>
+                    <tr>
+                        <th>المؤشر</th>
+                        <th>القيمة</th>
+                        <th>التوصية الإدارية</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in decision_indicators %}
+
+                    <tr>
+                        <td>{{ item.title }}</td>
+                        <td>{{ item.value }}</td>
+                        <td>{{ item.recommendation }}</td>
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="3">لا توجد مؤشرات متاحة.</td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- ================================= -->
+    <!-- نماذج تعلم الآلة -->
+    <!-- ================================= -->
+
+
+    <!-- 1. تصنيف الأيتام -->
+
+    <div class="analysis-box">
+
+        <h5 class="analysis-title ml-header">
+            🤖 تصنيف الأيتام باستخدام تعلم الآلة
+        </h5>
+
+        <p class="analysis-note">
+            يعرض هذا القسم نتائج نموذج تعلم الآلة المستخدم في تصنيف الأيتام
+            وفقاً لمستوى الاحتياج.
+        </p>
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered table-hover">
+
+                <thead>
+                    <tr>
+                        <th>اسم اليتيم</th>
+                        <th>مستوى الاحتياج</th>
+                        <th>احتمال الاحتياج المرتفع</th>
+                        <th>احتمال الاحتياج المتوسط</th>
+                        <th>احتمال الاحتياج المنخفض</th>
+                        <th>طريقة التحليل</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+<p style="color: red; font-size: 20px;">دد نتائج تصنيف الايتام ع
+    {{ ml_orphan_display | length }}
+</p>
+                    {% for item in ml_orphan_display %}
+
+                    <tr>
+
+                        <td>{{ item.orphan_name }}</td>
+
+                        <td>
+                            <span class="ml-badge">
+                                {{ item.level }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if item.has_probabilities %}
+                                {{ item.high }}%
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if item.has_probabilities %}
+                                {{ item.medium }}%
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if item.has_probabilities %}
+                                {{ item.low }}%
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <td>{{ item.method }}</td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="6">
+                            لا توجد نتائج تصنيف متاحة حالياً.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- 2. التنبؤ بالاحتياجات -->
+
+    <div class="analysis-box">
+
+        <h5 class="analysis-title ml-header">
+            🔮 التنبؤ بالاحتياجات المستقبلية للأيتام
+        </h5>
+
+        <p class="analysis-note">
+            يستخدم النموذج خصائص اليتيم والاحتياجات المسجلة حالياً
+            لتقدير احتمالية ظهور احتياج مرتفع في الفترة القادمة.
+        </p>
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered table-hover">
+
+                <thead>
+                    <tr>
+                        <th>اسم اليتيم</th>
+                        <th>التنبؤ</th>
+                        <th>احتمالية التنبؤ</th>
+                        <th>طريقة التحليل</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in ml_needs_display %}
+
+                    <tr>
+
+                        <td>{{ item.orphan_name }}</td>
+
+                        <td>{{ item.prediction }}</td>
+
+                        <td>
+                            {% if item.probability != None %}
+                                {{ item.probability }}%
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <td>{{ item.method }}</td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="4">
+                            لا توجد تنبؤات متاحة حالياً.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- 3. التنبؤ باستمرارية الكفلاء -->
+
+    <div class="analysis-box">
+
+        <h5 class="analysis-title ml-header">
+            📊 التنبؤ باستمرارية الكفلاء
+        </h5>
+
+        <p class="analysis-note">
+            يهدف النموذج إلى تحليل بيانات الكفلاء السابقة
+            وتقدير احتمالية استمرار الكفالة.
+        </p>
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered table-hover">
+
+                <thead>
+                    <tr>
+                        <th>اسم الكفيل</th>
+                        <th>التنبؤ</th>
+                        <th>الاحتمالية</th>
+                        <th>طريقة التحليل</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in ml_sponsor_display %}
+
+                    <tr>
+
+                        <td>{{ item.sponsor_name }}</td>
+
+                        <td>{{ item.prediction }}</td>
+
+                        <td>
+                            {% if item.probability != None %}
+                                {{ item.probability }}%
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <td>{{ item.method }}</td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="4">
+                            لا توجد تنبؤات متاحة للكفلاء حالياً.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- 4. المطابقة الذكية -->
+
+    <div class="analysis-box">
+
+        <h5 class="analysis-title ml-header">
+            🎯 اقتراحات المطابقة باستخدام تعلم الآلة
+        </h5>
+
+        <p class="analysis-note">
+            يقدم النموذج اقتراحات لمطابقة الكفلاء مع الأيتام
+            وفقاً للبيانات المتاحة ومعايير المطابقة المستخدمة.
+        </p>
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered table-hover">
+
+                <thead>
+                    <tr>
+                        <th>اسم اليتيم</th>
+                        <th>الكفيل المقترح</th>
+                        <th>عدد الاحتياجات</th>
+                        <th>الأولوية</th>
+                        <th>نسبة المطابقة</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in ml_matching_display %}
+
+                    <tr>
+
+                        <td>{{ item.orphan_name }}</td>
+
+                        <td>{{ item.sponsor_name }}</td>
+
+                        <td>{{ item.needs_count }}</td>
+
+                        <td>{{ item.priority }}</td>
+
+                        <td>{{ item.match_percentage }}%</td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="5">
+                            لا توجد اقتراحات مطابقة متاحة حالياً.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- 5. دعم اتخاذ القرار -->
+
+    <div class="analysis-box">
+
+        <h5 class="analysis-title ml-header">
+            🧠 دعم اتخاذ القرار
+        </h5>
+
+        <p class="analysis-note">
+            يعرض هذا القسم المؤشرات والتوصيات الناتجة عن تحليل بيانات
+            المنصة لمساعدة الإدارة في اتخاذ القرارات المناسبة.
+        </p>
+
+        <div class="table-responsive">
+
+            <table class="table table-bordered table-hover">
+
+                <thead>
+                    <tr>
+                        <th>المؤشر</th>
+                        <th>القيمة</th>
+                        <th>التوصية</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in ml_decisions_display %}
+
+                    <tr>
+
+                        <td>{{ item.title }}</td>
+
+                        <td>{{ item.value }}</td>
+
+                        <td>{{ item.recommendation }}</td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="3">
+                            لا توجد مؤشرات إضافية متاحة حالياً.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+</div>
+
+{% endblock %}
