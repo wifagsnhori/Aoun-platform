@@ -1,4 +1,6 @@
 
+from django.db.models import Count, Q
+
 from sponsorships.models import Sponsorship
 from payments.models import Payment
 
@@ -22,14 +24,37 @@ def get_sponsor_features(sponsor):
         organization=sponsor.organization
     )
 
+    sponsorship_data = sponsorships.aggregate(
+        total_sponsorships=Count('id'),
+        active_sponsorships=Count(
+            'id',
+            filter=Q(status='ACTIVE')
+        )
+    )
+
     payments = Payment.objects.filter(
         sponsorship__in=sponsorships,
         organization=sponsor.organization
     )
 
-    completed = payments.filter(status='COMPLETED').count()
-    pending = payments.filter(status='PENDING').count()
-    failed = payments.filter(status='FAILED').count()
+    payment_data = payments.aggregate(
+        completed=Count(
+            'id',
+            filter=Q(status='COMPLETED')
+        ),
+        pending=Count(
+            'id',
+            filter=Q(status='PENDING')
+        ),
+        failed=Count(
+            'id',
+            filter=Q(status='FAILED')
+        )
+    )
+
+    completed = payment_data['completed'] or 0
+    pending = payment_data['pending'] or 0
+    failed = payment_data['failed'] or 0
 
     total_payments = completed + pending + failed
 
@@ -39,10 +64,12 @@ def get_sponsor_features(sponsor):
     )
 
     return {
-        'total_sponsorships': sponsorships.count(),
-        'active_sponsorships': sponsorships.filter(
-            status='ACTIVE'
-        ).count(),
+        'total_sponsorships': (
+            sponsorship_data['total_sponsorships'] or 0
+        ),
+        'active_sponsorships': (
+            sponsorship_data['active_sponsorships'] or 0
+        ),
         'completed_payments': completed,
         'pending_payments': pending,
         'failed_payments': failed,

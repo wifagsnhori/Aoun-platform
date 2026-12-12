@@ -1,4 +1,5 @@
 
+from django.db.models import Count, Q
 
 from orphan_needs.models import OrphanNeed
 
@@ -32,18 +33,27 @@ def predict_orphan_needs(orphan):
 
     values = get_orphan_features(orphan)
 
-    needs = OrphanNeed.objects.filter(
+    needs_data = OrphanNeed.objects.filter(
         orphan=orphan,
         status='PENDING'
+    ).aggregate(
+        education_needs=Count(
+            'id',
+            filter=Q(category='EDUCATION')
+        ),
+        food_needs=Count(
+            'id',
+            filter=Q(category='FOOD')
+        )
     )
 
-    values['education_needs'] = needs.filter(
-        category='EDUCATION'
-    ).count()
+    values['education_needs'] = (
+        needs_data['education_needs'] or 0
+    )
 
-    values['food_needs'] = needs.filter(
-        category='FOOD'
-    ).count()
+    values['food_needs'] = (
+        needs_data['food_needs'] or 0
+    )
 
     probabilities = predict_probability(
         'needs_model.joblib',
@@ -69,5 +79,4 @@ def predict_orphan_needs(orphan):
         'probabilities': probabilities,
         'method': 'Machine Learning'
     }
-
 

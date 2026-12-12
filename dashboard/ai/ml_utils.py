@@ -1,4 +1,6 @@
 from pathlib import Path
+from functools import lru_cache
+
 import pandas as pd
 import joblib
 
@@ -14,16 +16,8 @@ DATA_DIR.mkdir(exist_ok=True)
 MODEL_DIR.mkdir(exist_ok=True)
 
 
-def train_classifier(
-    csv_name,
-    model_name,
-    features,
-    target,
-    min_rows=10
-):
-    """
-    تدريب نموذج تصنيف باستخدام بيانات CSV.
-    """
+def train_classifier(csv_name, model_name, features, target, min_rows=10):
+    """تدريب نموذج تصنيف باستخدام بيانات CSV."""
 
     file_path = DATA_DIR / csv_name
 
@@ -52,7 +46,8 @@ def train_classifier(
         n_estimators=150,
         max_depth=8,
         random_state=42,
-        class_weight='balanced'
+        class_weight='balanced',
+        n_jobs=1
     )
 
     model.fit(X, y)
@@ -68,10 +63,15 @@ def train_classifier(
         model_path
     )
 
+    # إلغاء النسخة القديمة من الذاكرة بعد إعادة التدريب
+    _load_model_cashed.cache_clear()
+
     return model
 
 
-def load_model(model_name):
+@lru_cache(maxsize=8)
+def _load_model_cached(model_name, modified_time):
+    """تحميل النموذج مرة واحدة وتخزينه مؤقتاً."""
 
     model_path = MODEL_DIR / model_name
 
@@ -81,7 +81,21 @@ def load_model(model_name):
     return joblib.load(model_path)
 
 
+def load_model(model_name):
+    """تحميل النموذج مع الاستفادة من التخزين المؤقت."""
+
+    model_path = MODEL_DIR / model_name
+
+    if not model_path.exists():
+        return None
+
+    modified_time = model_path.stat().st_mtime_ns
+
+    return _load_model_cached(model_name, modified_time)
+
+
 def predict_probability(model_name, values):
+    """حساب احتمالات التنبؤ باستخدام النموذج المدرب."""
 
     saved = load_model(model_name)
 
@@ -91,21 +105,25 @@ def predict_probability(model_name, values):
     model = saved['model']
     features = saved['features']
 
-    X = pd.DataFrame(
-        [values],
-        columns=features
-    )
-
-    probabilities = model.predict_proba(X)[0]
-
-    classes = model.classes_
-
-    result = {}
-
-    for index, class_name in enumerate(classes):
-        result[str(class_name)] = round(
-            float(probabilities[index]), 4
+    try:
+        X = pd.DataFrame(
+            [values],
+            columns=features
         )
 
-    return result
+        probabilities = model.predict_proba(X)[0]
+        classes = model.classes_
+
+        result = {}
+
+        for index, class_name in enumerate(classes):
+            result[str(class_name)] = round(
+                float(probabilities[index]), 4
+            )
+
+        return result
+
+    except (ValueError, TypeError, KeyError) as error:
+        print(f'AI Prediction Error ({model_name}): {error}')
+        return None
 

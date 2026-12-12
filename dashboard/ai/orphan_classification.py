@@ -1,6 +1,8 @@
 
 from datetime import date
 
+from django.db.models import Count, Sum, Q
+
 from orphans.models import Orphan
 from orphan_needs.models import OrphanNeed
 
@@ -19,50 +21,60 @@ FEATURES = [
 ]
 
 
-def get_orphan_features(orphan):
+def _get_age(orphan):
+
+    if not orphan.date_of_birth:
+        return 0
 
     today = date.today()
 
-    if orphan.date_of_birth:
+    age = today.year - orphan.date_of_birth.year
 
-        age = today.year - orphan.date_of_birth.year
+    if (today.month, today.day) < (
+        orphan.date_of_birth.month,
+        orphan.date_of_birth.day
+    ):
+        age -= 1
 
-        if (
-            today.month,
-            today.day
-        ) < (
-            orphan.date_of_birth.month,
-            orphan.date_of_birth.day
-        ):
-            age -= 1
+    return age
 
-    else:
-        age = 0
 
-    needs = OrphanNeed.objects.filter(
-        orphan=orphan,
-        status='PENDING'
-    )
+def _build_features(orphan, needs_data=None):
 
-    health_needs = needs.filter(
-        category='HEALTH'
-    ).count()
+    if needs_data is None:
 
-    total_cost = sum(
-        float(value or 0)
-        for value in needs.values_list(
-            'estimated_cost',
-            flat=True
+        needs_data = OrphanNeed.objects.filter(
+            orphan=orphan
+        ).aggregate(
+            pending_needs=Count(
+                'id',
+                filter=Q(status='PENDING')
+            ),
+            health_needs=Count(
+                'id',
+                filter=Q(
+                    status='PENDING',
+                    category='HEALTH'
+                )
+            ),
+            total_cost=Sum(
+                'estimated_cost',
+                filter=Q(status='PENDING')
+            )
         )
-    )
 
     return {
-        'age': age,
+        'age': _get_age(orphan),
         'gender': 1 if orphan.gender == 'MALE' else 0,
-        'pending_needs': needs.count(),
-        'health_needs': health_needs,
-        'total_cost': total_cost
+        'pending_needs': needs_data['pending_needs'] or 0,
+        'health_needs': needs_data['health_needs'] or 0,
+        'total_cost': float(needs_data['total_cost'] or 0)
     }
+
+
+def get_orphan_features(orphan):
+
+    return _build_features(orphan)
 
 
 def train():
@@ -75,9 +87,7 @@ def train():
     )
 
 
-def classify_orphan(orphan):
-
-    values = get_orphan_features(orphan)
+def _classify_with_values(values):
 
     probabilities = None
 
@@ -132,6 +142,13 @@ def classify_orphan(orphan):
     }
 
 
+def classify_orphan(orphan):
+
+    values = get_orphan_features(orphan)
+
+    return _classify_with_values(values)
+
+
 def classify_all(organization=None):
 
     orphans = Orphan.objects.all()
@@ -142,20 +159,72 @@ def classify_all(organization=None):
             organization=organization
         )
 
+    orphan_list = list(orphans)
+
+    if not orphan_list:
+        return []
+
+    orphan_ids = [
+        orphan.id
+        for orphan in orphan_list
+    ]
+
+    needs_data = (
+        OrphanNeed.objects
+        .filter(
+            orphan_id__in=orphan_ids,
+            status='PENDING'
+        )
+        .values('orphan_id')
+        .annotate(
+            pending_needs=Count('id'),
+            health_needs=Count(
+                'id',
+                filter=Q(category='HEALTH')
+            ),
+            total_cost=Sum('estimated_cost')
+        )
+    )
+
+    needs_map = {
+        item['orphan_id']: item
+        for item in needs_data
+    }
+
     results = []
 
-    for orphan in orphans:
+    for orphan in orphan_list:
 
         try:
 
-            result = classify_orphan(orphan)
+            data = needs_map.get(
+                orphan.id,
+                {
+                    'pending_needs': 0,
+                    'health_needs': 0,
+                    'total_cost': 0
+                }
+            )
+
+            values = _build_features(
+                orphan,
+                data
+            )
+
+            result = _classify_with_values(values)
 
             results.append({
                 'orphan_name': orphan.full_name,
                 **result
             })
 
-        except Exception:
+        except Exception as error:
+
+            print(
+                f'Orphan classification error '
+                f'({orphan.id}): {error}'
+            )
+
             continue
 
     return results
