@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from organizations.models import Organization
 from orphans.models import Orphan
 from orphans.views import get_orphan_queryset
+from tenants.models import Tenant
 
 
 User = get_user_model()
@@ -28,6 +29,15 @@ class OrphanTenantIsolationTests(TestCase):
             address="أم درمان",
             phone="0922222222",
             email="org2_orphan_test@example.com",
+        )
+
+        # إنشاء مستأجر مستقل لكل جمعية.
+        self.tenant1 = Tenant.objects.create(
+            organization=self.org1
+        )
+
+        self.tenant2 = Tenant.objects.create(
+            organization=self.org2
         )
 
         self.employee = User.objects.create_user(
@@ -64,8 +74,13 @@ class OrphanTenantIsolationTests(TestCase):
             type("Request", (), {"user": self.employee})()
         )
 
-        self.assertTrue(queryset.filter(pk=self.orphan1.pk).exists())
-        self.assertFalse(queryset.filter(pk=self.orphan2.pk).exists())
+        self.assertTrue(
+            queryset.filter(pk=self.orphan1.pk).exists()
+        )
+
+        self.assertFalse(
+            queryset.filter(pk=self.orphan2.pk).exists()
+        )
 
     def test_employee_cannot_open_other_organization_orphan_edit(self):
         response = self.client.get(
@@ -90,6 +105,7 @@ class OrphanTenantIsolationTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
         self.orphan2.refresh_from_db()
+
         self.assertEqual(
             self.orphan2.full_name,
             "يتيم الجمعية الثانية",
@@ -103,4 +119,5 @@ class OrphanTenantIsolationTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
         self.orphan2.refresh_from_db()
+
         self.assertEqual(self.orphan2.status, "ACTIVE")
