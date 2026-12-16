@@ -209,3 +209,68 @@ class TenantMiddlewareTests(TenantTestBase):
 
         self.assertIsNone(get_current_tenant_id())
         self.assertFalse(has_tenant_context())
+
+
+from django.test import RequestFactory
+from django.http import HttpResponse
+from tenants.admin_middleware import AdminRoleMiddleware
+
+
+class AdminRoleMiddlewareTests(TenantTestBase):
+
+    def setUp(self):
+        super().setUp()
+        self.factory = RequestFactory()
+
+        self.admin = User.objects.create_user(
+            username="admin_test",
+            password="TestPassword123",
+            role="ADMIN",
+        )
+
+        self.manager = User.objects.create_user(
+            username="manager_test",
+            password="TestPassword123",
+            role="MANAGER",
+            organization=self.organization1,
+        )
+
+        self.employee = User.objects.create_user(
+            username="employee_test",
+            password="TestPassword123",
+            role="ACCOUNTANT",
+            organization=self.organization1,
+        )
+
+        self.sponsor = User.objects.create_user(
+            username="sponsor_test",
+            password="TestPassword123",
+            role="SPONSOR",
+        )
+
+    def check_admin_access(self, user):
+        request = self.factory.get("/admin/")
+        request.user = user
+
+        middleware = AdminRoleMiddleware(
+            lambda request: HttpResponse("OK")
+        )
+
+        return middleware(request)
+
+    def test_admin_can_access_admin_panel(self):
+        response = self.check_admin_access(self.admin)
+        self.assertEqual(response.status_code, 200)
+
+    def test_manager_cannot_access_admin_panel(self):
+        response = self.check_admin_access(self.manager)
+        self.assertEqual(response.status_code, 403)
+
+    def test_employee_cannot_access_admin_panel(self):
+        response = self.check_admin_access(self.employee)
+        self.assertEqual(response.status_code, 403)
+
+    def test_sponsor_cannot_access_admin_panel(self):
+        response = self.check_admin_access(self.sponsor)
+        self.assertEqual(response.status_code, 403)
+
