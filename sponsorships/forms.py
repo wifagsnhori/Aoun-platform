@@ -9,7 +9,6 @@ class SponsorshipCreateForm(forms.ModelForm):
 
     class Meta:
         model = Sponsorship
-
         fields = [
             'orphan',
             'monthly_amount',
@@ -25,21 +24,16 @@ class SponsorshipCreateForm(forms.ModelForm):
         }
 
         widgets = {
-            'orphan': forms.Select(attrs={
-                'class': 'form-control'
-            }),
-
+            'orphan': forms.Select(attrs={'class': 'form-control'}),
             'monthly_amount': forms.NumberInput(attrs={
                 'class': 'form-control',
                 'min': '1',
                 'step': '0.01'
             }),
-
             'start_date': forms.DateInput(attrs={
                 'type': 'date',
                 'class': 'form-control'
             }),
-
             'end_date': forms.DateInput(attrs={
                 'type': 'date',
                 'class': 'form-control'
@@ -53,42 +47,45 @@ class SponsorshipCreateForm(forms.ModelForm):
         select_orphan=False,
         **kwargs
     ):
-
         super().__init__(*args, **kwargs)
 
         self.organization = organization
         self.select_orphan = select_orphan
 
         if select_orphan:
-
             self.fields['orphan'].required = True
 
-            self.fields['orphan'].queryset = (
-                Orphan.objects.filter(
-                    organization=organization,
-                    status='ACTIVE'
-                ).exclude(
-                    sponsorships__status='ACTIVE'
-                ).distinct()
-            )
-
+            if organization:
+                self.fields['orphan'].queryset = (
+                    Orphan.objects.filter(
+                        organization=organization,
+                        status='ACTIVE'
+                    ).exclude(
+                        sponsorships__status='ACTIVE'
+                    ).distinct()
+                )
+            else:
+                self.fields['orphan'].queryset = Orphan.objects.none()
         else:
             self.fields.pop('orphan')
 
     def clean_orphan(self):
-
         orphan = self.cleaned_data.get('orphan')
 
         if self.select_orphan:
+            if not self.organization:
+                raise forms.ValidationError(
+                    'لا توجد جمعية محددة لإنشاء الكفالة.'
+                )
 
             if not orphan:
                 raise forms.ValidationError(
                     'يرجى اختيار اليتيم.'
                 )
 
-            if orphan.organization_id != self.organization.id:
+            if orphan.organization_id != self.organization.pk:
                 raise forms.ValidationError(
-                    'اليتيم لا يتبع للجمعية المرتبطة بالطلب.'
+                    'اليتيم لا يتبع للجمعية المحددة.'
                 )
 
             if orphan.sponsorships.filter(status='ACTIVE').exists():
@@ -99,7 +96,6 @@ class SponsorshipCreateForm(forms.ModelForm):
         return orphan
 
     def clean_monthly_amount(self):
-
         amount = self.cleaned_data.get('monthly_amount')
 
         if amount is not None and amount <= 0:
@@ -135,12 +131,10 @@ class SponsorshipUpdateForm(forms.ModelForm):
                 'min': '1',
                 'step': '0.01'
             }),
-
             'start_date': forms.DateInput(attrs={
                 'type': 'date',
                 'class': 'form-control'
             }),
-
             'end_date': forms.DateInput(attrs={
                 'type': 'date',
                 'class': 'form-control'
@@ -148,7 +142,6 @@ class SponsorshipUpdateForm(forms.ModelForm):
         }
 
     def clean_monthly_amount(self):
-
         amount = self.cleaned_data.get('monthly_amount')
 
         if amount is not None and amount <= 0:
