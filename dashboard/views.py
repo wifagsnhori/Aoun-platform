@@ -1,4 +1,6 @@
+
 import json
+from pathlib import Path
 
 from django.shortcuts import render, redirect
 from django.db.models import Sum, Count, Q
@@ -599,7 +601,6 @@ def run_ai_analysis(organization, orphans, sponsors, sponsorships):
 
         for item in ml_orphan_classifications:
 
-            # استبعاد التصنيف المعتمد على القواعد
             if item.get('method') != 'Machine Learning':
                 continue
 
@@ -657,7 +658,6 @@ def run_ai_analysis(organization, orphans, sponsors, sponsorships):
 
             result = predict_orphan_needs(orphan)
 
-            # عرض نتائج نموذج تعلم الآلة فقط
             if result.get('method') != 'Machine Learning':
                 continue
 
@@ -703,7 +703,6 @@ def run_ai_analysis(organization, orphans, sponsors, sponsorships):
 
             result = predict_sponsor(sponsor)
 
-            # عرض نتائج نموذج تعلم الآلة فقط
             if result.get('method') != 'Machine Learning':
                 continue
 
@@ -846,8 +845,7 @@ def ai_analysis(request):
     )
 
     # =====================================
-    # تدريب النماذج وتشغيل التحليل
-    # عند الضغط على الزر فقط
+    # فحص وتدريب النماذج عند الحاجة فقط
     # =====================================
 
     if (
@@ -855,38 +853,73 @@ def ai_analysis(request):
         and request.POST.get('run_analysis') == '1'
     ):
 
+        model_dir = (
+            Path(__file__).resolve().parent
+            / 'ai'
+            / 'trained_models'
+        )
+
         training_functions = [
 
-            ('تصنيف الأيتام', train_orphan_model),
+            (
+                'تصنيف الأيتام',
+                train_orphan_model,
+                'orphan_model.joblib'
+            ),
 
-            ('التنبؤ بالاحتياجات', train_needs_model),
+            (
+                'التنبؤ بالاحتياجات',
+                train_needs_model,
+                'needs_model.joblib'
+            ),
 
-            ('التنبؤ باستمرارية الكفلاء', train_sponsor_model),
+            (
+                'التنبؤ باستمرارية الكفلاء',
+                train_sponsor_model,
+                'sponsor_model.joblib'
+            ),
 
-            ('المطابقة الذكية', train_matching_model),
+            (
+                'المطابقة الذكية',
+                train_matching_model,
+                'matching_model.joblib'
+            ),
 
         ]
 
         training_results = []
 
         print(
-            '\n========== نتائج تدريب نماذج تعلم الآلة ==========',
+            '\n========== فحص وتدريب نماذج تعلم الآلة ==========',
             flush=True
         )
 
-        for model_name, train_function in training_functions:
+        for model_name, train_function, filename in training_functions:
+
+            model_path = model_dir / filename
 
             try:
 
-                model = train_function()
+                if model_path.exists():
 
-                if model is not None:
-
-                    status = 'نجح التدريب'
+                    status = (
+                        'النموذج موجود مسبقاً - تم تخطي التدريب'
+                    )
 
                 else:
 
-                    status = 'لم ينجح التدريب - راجعي بيانات التدريب'
+                    model = train_function()
+
+                    if model is not None:
+
+                        status = 'تم التدريب بنجاح'
+
+                    else:
+
+                        status = (
+                            'لم يكتمل التدريب - '
+                            'راجعي بيانات التدريب'
+                        )
 
                 print(
                     f'{model_name}: {status}',
@@ -919,12 +952,12 @@ def ai_analysis(request):
                 })
 
         print(
-            '=================================================\n',
+            '=======================================================\n',
             flush=True
         )
 
         # =====================================
-        # تشغيل التحليل بعد التدريب
+        # تشغيل التحليل بعد فحص النماذج
         # =====================================
 
         results = run_ai_analysis(
@@ -1005,4 +1038,3 @@ def ai_analysis(request):
         'dashboard/ai_analysis.html',
         context
     )
-
