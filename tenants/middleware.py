@@ -1,10 +1,11 @@
+
 from .context import set_current_tenant, reset_current_tenant
+from .models import Tenant
 
 
 class TenantMiddleware:
     """
     تحديد المستأجر الحالي للموظفين المرتبطين بجمعية.
-    ADMIN و SPONSOR لا يُربطان بمستأجر واحد تلقائياً.
     """
 
     EMPLOYEE_ROLES = {
@@ -25,16 +26,20 @@ class TenantMiddleware:
             role = getattr(user, "role", None)
 
             if role in self.EMPLOYEE_ROLES:
-                organization_id = getattr(user, "organization_id", None)
+                organization_id = getattr(
+                    user, "organization_id", None
+                )
 
                 if organization_id:
-                    tenant_id = organization_id
+                    tenant_id = Tenant.objects.filter(
+                        organization_id=organization_id,
+                        is_active=True,
+                    ).values_list("id", flat=True).first()
 
         token = set_current_tenant(tenant_id)
 
         try:
             response = self.get_response(request)
+            return response
         finally:
             reset_current_tenant(token)
-
-        return response
