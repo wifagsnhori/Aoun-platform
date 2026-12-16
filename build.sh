@@ -22,37 +22,21 @@ python manage.py create_tenants
 echo "5. Checking duplicate orphan records..."
 python manage.py check_duplicate_orphans
 
-echo "6. Running Multi-Tenancy tests..."
-python manage.py test tenants --verbosity 2
+echo "6. Running ALL Multi-Tenancy tests..."
+python manage.py test \
+    tenants \
+    orphan_needs \
+    orphans \
+    sponsors \
+    sponsorship_request \
+    sponsorships \
+    payments \
+    notifications \
+    accounts \
+    dashboard \
+    --verbosity 2
 
-echo "7. Running orphan needs isolation tests..."
-python manage.py test orphan_needs --verbosity 2
-
-echo "8. Running orphans isolation tests..."
-python manage.py test orphans --verbosity 2
-
-echo "9. Running sponsors isolation tests..."
-python manage.py test sponsors --verbosity 2
-
-echo "10. Running sponsorship request isolation tests..."
-python manage.py test sponsorship_request --verbosity 2
-
-echo "11. Running sponsorships isolation tests..."
-python manage.py test sponsorships --verbosity 2
-
-echo "12. Running payments isolation tests..."
-python manage.py test payments --verbosity 2
-
-echo "13. Running notifications isolation tests..."
-python manage.py test notifications --verbosity 2
-
-echo "14. Running accounts isolation tests..."
-python manage.py test accounts --verbosity 2
-
-echo "15. Running dashboard isolation tests..."
-python manage.py test dashboard --verbosity 2
-
-echo "16. Collecting static files..."
+echo "7. Collecting static files..."
 python manage.py collectstatic --noinput
 
 echo "======================================"
