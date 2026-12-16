@@ -364,6 +364,20 @@
         </div>
     </div>
 
+{% if training_results %}
+<div class="ai-panel" style="margin: 20px 0; padding: 20px;">
+    <h3>نتائج تدريب نماذج الذكاء الاصطناعي</h3>
+
+    {% for item in training_results %}
+    <div style="padding: 12px; border-bottom: 1px solid #eee;">
+        <strong>{{ item.name }}</strong>
+        <p style="margin: 6px 0;">{{ item.status }}</p>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+
 
     <!-- 1 تصنيف الاحتياجات -->
     <section class="ai-section">
