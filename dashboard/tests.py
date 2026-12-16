@@ -10,6 +10,7 @@ from organizations.models import Organization
 from orphans.models import Orphan
 from sponsors.models import Sponsor
 from orphan_needs.models import OrphanNeed
+from tenants.models import Tenant
 
 from dashboard.views import get_dashboard_data
 from dashboard.ai.decision_support import generate_decisions
@@ -182,6 +183,14 @@ class AIAnalysisAccessTests(TestCase):
             address="أم درمان",
             phone="0922222222",
             email="ai_org2@example.com",
+        )
+
+        # إنشاء Tenant لكل جمعية حتى يمر TenantMiddleware
+        self.tenant1 = Tenant.objects.create(
+            organization=self.org1
+        )
+        self.tenant2 = Tenant.objects.create(
+            organization=self.org2
         )
 
         self.manager = User.objects.create_user(
