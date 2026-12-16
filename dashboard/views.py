@@ -701,7 +701,10 @@ def run_ai_analysis(organization, orphans, sponsors, sponsorships):
 
         try:
 
-            result = predict_sponsor(sponsor)
+            result = predict_sponsor(
+                sponsor,
+                organization
+            )
 
             if result.get('method') != 'Machine Learning':
                 continue
