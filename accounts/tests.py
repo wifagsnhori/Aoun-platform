@@ -1,5 +1,6 @@
 
-from django.test import TestCase
+from django.conf import settings
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import User
@@ -7,6 +8,14 @@ from accounts.forms import EmployeeCreateForm
 from organizations.models import Organization
 
 
+@override_settings(
+    STORAGES={
+        **settings.STORAGES,
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        },
+    }
+)
 class EmployeeTenantIsolationTests(TestCase):
 
     def setUp(self):
