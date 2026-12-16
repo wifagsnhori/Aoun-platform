@@ -10,12 +10,7 @@ from .models import Sponsor
 from .form import SponsorForm
 
 
-# ==========================================
-# تحديد الكفلاء حسب صلاحية المستخدم والجمعية
-# ==========================================
-
 def get_sponsor_queryset(request):
-
     if request.user.role == 'ADMIN':
         return Sponsor.objects.all().distinct()
 
@@ -28,13 +23,8 @@ def get_sponsor_queryset(request):
     ).distinct()
 
 
-# ==========================================
-# عرض قائمة الكفلاء
-# ==========================================
-
 @role_required('ADMIN', 'MANAGER', 'SPONSORSHIP_Staff')
 def sponsor_list(request):
-
     sponsors = get_sponsor_queryset(request)
 
     return render(
@@ -44,33 +34,18 @@ def sponsor_list(request):
     )
 
 
-# ==========================================
-# تسجيل كفيل جديد أو ربطه بجمعية أخرى
-# ==========================================
-
 @role_required('SPONSORSHIP_Staff')
 def sponsor_create(request):
-
     if not request.user.organization_id:
-        messages.error(
-            request,
-            'حسابك غير مرتبط بجمعية.'
-        )
+        messages.error(request, 'حسابك غير مرتبط بجمعية.')
         return redirect('sponsor_list')
 
     if request.method == 'POST':
-
-        form = SponsorForm(
-            request.POST,
-            user=request.user
-        )
+        form = SponsorForm(request.POST, user=request.user)
 
         if form.is_valid():
-
             with transaction.atomic():
-
                 sponsor_data = form.save(commit=False)
-
                 organization = request.user.organization
 
                 phone = sponsor_data.phone.strip()
@@ -81,16 +56,14 @@ def sponsor_create(request):
                 ).first()
 
                 if existing_sponsor:
-
                     if (
                         existing_sponsor.full_name.strip().casefold()
                         != name.casefold()
                     ):
-
                         messages.error(
                             request,
-                            'يوجد كفيل مسجل بنفس رقم الهاتف ولكن باسم مختلف. '
-                            'يرجى مراجعة السجلات.'
+                            'تعذر تسجيل الكفيل بهذه البيانات. '
+                            'يرجى مراجعة بيانات الكفيل.'
                         )
 
                     elif (
@@ -99,44 +72,32 @@ def sponsor_create(request):
                         ).exists()
                         or existing_sponsor.organization_id == organization.pk
                     ):
-
                         messages.warning(
                             request,
                             'هذا الكفيل مسجل مسبقاً في هذه الجمعية.'
                         )
 
                     else:
-
-                        existing_sponsor.organizations.add(
-                            organization
-                        )
+                        existing_sponsor.organizations.add(organization)
 
                         messages.success(
                             request,
-                            'الكفيل مسجل مسبقاً. '
-                            'تم ربطه بالجمعية الجديدة بنجاح.'
+                            'تم ربط الكفيل بالجمعية بنجاح.'
                         )
-
                         return redirect('sponsor_list')
 
                 else:
-
                     sponsor_data.organization = organization
                     sponsor_data.save()
-
-                    sponsor_data.organizations.add(
-                        organization
-                    )
+                    sponsor_data.organizations.add(organization)
 
                     messages.success(
                         request,
                         'تم تسجيل الكفيل بنجاح.'
                     )
-
                     return redirect('sponsor_list')
 
     else:
-
         form = SponsorForm(user=request.user)
 
     return render(
@@ -146,20 +107,24 @@ def sponsor_create(request):
     )
 
 
-# ==========================================
-# تعديل بيانات كفيل
-# ==========================================
-
 @role_required('SPONSORSHIP_Staff')
 def sponsor_update(request, pk):
-
     sponsor = get_object_or_404(
         get_sponsor_queryset(request),
         pk=pk
     )
 
-    if request.method == 'POST':
+    # الجمعية الأساسية وحدها تملك صلاحية تعديل بيانات الكفيل
+    if (
+        request.user.role != 'ADMIN'
+        and sponsor.organization_id != request.user.organization_id
+    ):
+        return get_object_or_404(
+            Sponsor.objects.none(),
+            pk=pk
+        )
 
+    if request.method == 'POST':
         form = SponsorForm(
             request.POST,
             instance=sponsor,
@@ -167,25 +132,20 @@ def sponsor_update(request, pk):
         )
 
         if form.is_valid():
-
             with transaction.atomic():
-
                 updated_sponsor = form.save(commit=False)
 
                 # المحافظة على الجمعية الأساسية
                 updated_sponsor.organization = sponsor.organization
-
                 updated_sponsor.save()
 
             messages.success(
                 request,
                 'تم تعديل بيانات الكفيل بنجاح.'
             )
-
             return redirect('sponsor_list')
 
     else:
-
         form = SponsorForm(
             instance=sponsor,
             user=request.user
