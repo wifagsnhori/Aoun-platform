@@ -17,6 +17,8 @@ from payments.models import Payment
 from orphan_needs.models import OrphanNeed
 from sponsorship_request.models import SponsorshipRequest
 
+from dashboard.ai.ml_utils import get_model_metrics
+
 from dashboard.ai.orphan_classification import (
     classify_all,
     train as train_orphan_model
@@ -903,19 +905,34 @@ def ai_analysis(request):
 
             try:
 
-                if model_path.exists():
+                saved_metrics = get_model_metrics(filename)
+
+                if model_path.exists() and saved_metrics:
 
                     status = (
-                        'النموذج موجود مسبقاً - تم تخطي التدريب'
+                        'النموذج موجود ومقاييس تقييمه محفوظة - تم تخطي التدريب'
                     )
 
                 else:
 
+                    print(
+                        f'{model_name}: النموذج يحتاج إلى تدريب أو تحديث المقاييس',
+                        flush=True
+                    )
+
                     model = train_function()
 
-                    if model is not None:
+                    updated_metrics = get_model_metrics(filename)
 
-                        status = 'تم التدريب بنجاح'
+                    if model is not None and updated_metrics:
+
+                        status = 'تم التدريب والتقييم بنجاح'
+
+                    elif model is not None:
+
+                        status = (
+                            'تم التدريب لكن لم يتم العثور على مقاييس التقييم'
+                        )
 
                     else:
 
