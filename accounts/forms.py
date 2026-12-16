@@ -1,3 +1,4 @@
+
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 
@@ -118,6 +119,10 @@ class UserCreateForm(UserCreationForm):
                 'يجب تحديد الجمعية لهذا المستخدم.'
             )
 
+        # مدير النظام لا يتبع لأي جمعية
+        if role == 'ADMIN':
+            cleaned_data['organization'] = None
+
         return cleaned_data
 
 
@@ -192,6 +197,11 @@ class UserUpdateForm(forms.ModelForm):
                 'يجب تحديد الجمعية لهذا المستخدم.'
             )
 
+        # مدير النظام لا يتبع لأي جمعية
+        if role == 'ADMIN':
+            cleaned_data['organization'] = None
+
+        # حساب الكفيل لا يرتبط مباشرة بجمعية
         if role == 'SPONSOR':
             cleaned_data['organization'] = None
 
