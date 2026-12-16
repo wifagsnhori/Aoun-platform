@@ -23,3 +23,5 @@ python manage.py collectstatic --noinput
 
 echo "Build completed successfully."
 python manage.py test orphan_needs --verbosity 2
+
+python manage.py test orphans --verbosity 2
