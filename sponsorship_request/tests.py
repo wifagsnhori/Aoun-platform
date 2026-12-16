@@ -10,6 +10,7 @@ from orphans.models import Orphan
 from sponsorship_request.models import SponsorshipRequest
 from sponsorship_request.forms import SponsorshipRequestForm
 from sponsorship_request.views import get_request_queryset
+from tenants.models import Tenant
 
 
 class SponsorshipRequestTenantIsolationTests(TestCase):
@@ -27,6 +28,15 @@ class SponsorshipRequestTenantIsolationTests(TestCase):
             address="أم درمان",
             phone="0922222222",
             email="request_org2@example.com",
+        )
+
+        # إنشاء مستأجر مستقل لكل جمعية
+        self.tenant1 = Tenant.objects.create(
+            organization=self.org1
+        )
+
+        self.tenant2 = Tenant.objects.create(
+            organization=self.org2
         )
 
         self.employee = User.objects.create_user(
