@@ -30,7 +30,6 @@ class SponsorshipRequestTenantIsolationTests(TestCase):
             email="request_org2@example.com",
         )
 
-        # إنشاء مستأجر مستقل لكل جمعية
         self.tenant1 = Tenant.objects.create(
             organization=self.org1
         )
@@ -44,6 +43,13 @@ class SponsorshipRequestTenantIsolationTests(TestCase):
             password="TestPassword123",
             role="SPONSORSHIP_Staff",
             organization=self.org1,
+        )
+
+        self.sponsor = User.objects.create_user(
+            username="request_sponsor_test",
+            password="TestPassword123",
+            role="SPONSOR",
+            phone="0900000099",
         )
 
         self.orphan1 = Orphan.objects.create(
@@ -185,3 +191,49 @@ class SponsorshipRequestTenantIsolationTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 403)
+
+    def test_guest_matching_requires_organization(self):
+        self.client.logout()
+
+        response = self.client.get(
+            reverse("matching_orphans"),
+            {"monthly_amount": "5000"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["results"], [])
+
+    def test_sponsor_matching_requires_organization(self):
+        self.client.force_login(self.sponsor)
+
+        response = self.client.get(
+            reverse("matching_orphans"),
+            {"monthly_amount": "5000"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["results"], [])
+
+    def test_sponsor_matching_returns_only_selected_organization(self):
+        self.client.force_login(self.sponsor)
+
+        response = self.client.get(
+            reverse("matching_orphans"),
+            {
+                "monthly_amount": "5000",
+                "organization": self.org2.pk,
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        results = response.json()["results"]
+        result_ids = [item["id"] for item in results]
+
+        self.assertNotIn(self.orphan1.pk, result_ids)
+
+        for item in results:
+            self.assertEqual(
+                item["organization"],
+                self.org2.name
+            )
