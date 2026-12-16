@@ -85,7 +85,7 @@ class OrganizationTenantIsolationTests(TestCase):
         self.assertTrue(organizations.filter(pk=self.org1.pk).exists())
         self.assertFalse(organizations.filter(pk=self.org2.pk).exists())
 
-    def test_manager_without_organization_sees_empty_list(self):
+    def test_manager_without_organization_is_forbidden(self):
         manager = User.objects.create_user(
             username="org_manager_without_org",
             password="TestPassword123",
@@ -97,8 +97,7 @@ class OrganizationTenantIsolationTests(TestCase):
 
         response = self.client.get(reverse("organization_list"))
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["organizations"].count(), 0)
+        self.assertEqual(response.status_code, 403)
 
     # ==========================================
     # صلاحيات تعديل الجمعيات
