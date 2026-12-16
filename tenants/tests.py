@@ -274,3 +274,83 @@ class AdminRoleMiddlewareTests(TenantTestBase):
         response = self.check_admin_access(self.sponsor)
         self.assertEqual(response.status_code, 403)
 
+
+from django.test import Client, override_settings
+
+
+@override_settings(
+    STORAGES={
+        **__import__('django.conf').conf.settings.STORAGES,
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+)
+class AdminIntegrationTests(TenantTestBase):
+
+    def setUp(self):
+        super().setUp()
+
+        self.client = Client()
+
+        self.admin = User.objects.create_user(
+            username='real_admin_test',
+            password='TestPassword123',
+            role='ADMIN',
+            is_staff=True,
+            is_superuser=True,
+        )
+
+        self.manager = User.objects.create_user(
+            username='real_manager_test',
+            password='TestPassword123',
+            role='MANAGER',
+            organization=self.organization1,
+            is_staff=True,
+        )
+
+        self.employee = User.objects.create_user(
+            username='real_employee_test',
+            password='TestPassword123',
+            role='ACCOUNTANT',
+            organization=self.organization1,
+            is_staff=True,
+        )
+
+        self.sponsor = User.objects.create_user(
+            username='real_sponsor_test',
+            password='TestPassword123',
+            role='SPONSOR',
+            is_staff=True,
+        )
+
+    def test_platform_admin_can_access_admin(self):
+        self.client.force_login(self.admin)
+        response = self.client.get('/admin/')
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_manager_is_blocked_even_if_staff(self):
+        self.client.force_login(self.manager)
+        response = self.client.get('/admin/')
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_employee_is_blocked_even_if_staff(self):
+        self.client.force_login(self.employee)
+        response = self.client.get('/admin/')
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_sponsor_is_blocked_even_if_staff(self):
+        self.client.force_login(self.sponsor)
+        response = self.client.get('/admin/')
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_anonymous_user_is_redirected_to_login(self):
+        response = self.client.get('/admin/')
+
+        self.assertEqual(response.status_code, 302)
+
+
