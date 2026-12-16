@@ -69,7 +69,9 @@ class Sponsorship(models.Model):
 
         if self.organization_id and self.orphan_id:
             if self.orphan.organization_id != self.organization_id:
-                errors['orphan'] = 'اليتيم لا يتبع للجمعية المحددة.'
+                errors['orphan'] = (
+                    'اليتيم لا يتبع للجمعية المحددة.'
+                )
 
         if self.organization_id and self.sponsor_id:
             sponsor_belongs = (
@@ -80,17 +82,31 @@ class Sponsorship(models.Model):
             )
 
             if not sponsor_belongs:
-                errors['sponsor'] = 'الكفيل غير مرتبط بهذه الجمعية.'
+                errors['sponsor'] = (
+                    'الكفيل غير مرتبط بهذه الجمعية.'
+                )
 
         if self.organization_id and self.request_id:
             if self.request.organization_id != self.organization_id:
-                errors['request'] = 'طلب الكفالة لا يتبع لهذه الجمعية.'
+                errors['request'] = (
+                    'طلب الكفالة لا يتبع لهذه الجمعية.'
+                )
 
             if (
                 self.orphan_id
                 and self.request.orphan_id != self.orphan_id
             ):
-                errors['request'] = 'اليتيم لا يطابق اليتيم الموجود في الطلب.'
+                errors['request'] = (
+                    'اليتيم لا يطابق اليتيم الموجود في الطلب.'
+                )
+
+            if (
+                self.request.sponsor_id
+                and self.request.sponsor_id != self.sponsor_id
+            ):
+                errors['sponsor'] = (
+                    'الكفيل لا يطابق الكفيل المرتبط بطلب الكفالة.'
+                )
 
         if errors:
             raise ValidationError(errors)
