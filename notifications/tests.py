@@ -7,6 +7,7 @@ from organizations.models import Organization
 from notifications.models import Notification
 from notifications.forms import NotificationForm
 from notifications.views import get_notification_queryset
+from tenants.models import Tenant
 
 
 class NotificationTenantIsolationTests(TestCase):
@@ -25,6 +26,10 @@ class NotificationTenantIsolationTests(TestCase):
             phone="0922222222",
             email="notification_org2@example.com",
         )
+
+        # Create active tenants for both organizations.
+        self.tenant1 = Tenant.objects.create(organization=self.org1)
+        self.tenant2 = Tenant.objects.create(organization=self.org2)
 
         self.manager = User.objects.create_user(
             username="notification_manager",
@@ -84,8 +89,10 @@ class NotificationTenantIsolationTests(TestCase):
         self.client.force_login(self.manager)
 
         response = self.client.post(
-            reverse("notification_mark_read",
-                    args=[self.outsider_notification.pk])
+            reverse(
+                "notification_mark_read",
+                args=[self.outsider_notification.pk],
+            )
         )
 
         self.assertEqual(response.status_code, 404)
@@ -97,11 +104,14 @@ class NotificationTenantIsolationTests(TestCase):
         self.client.force_login(self.manager)
 
         response = self.client.post(
-            reverse("notification_delete",
-                    args=[self.outsider_notification.pk])
+            reverse(
+                "notification_delete",
+                args=[self.outsider_notification.pk],
+            )
         )
 
         self.assertEqual(response.status_code, 404)
+
         self.assertTrue(
             Notification.objects.filter(
                 pk=self.outsider_notification.pk
@@ -112,8 +122,10 @@ class NotificationTenantIsolationTests(TestCase):
         self.client.force_login(self.manager)
 
         response = self.client.post(
-            reverse("notification_mark_read",
-                    args=[self.manager_notification.pk])
+            reverse(
+                "notification_mark_read",
+                args=[self.manager_notification.pk],
+            )
         )
 
         self.assertEqual(response.status_code, 302)
@@ -125,11 +137,14 @@ class NotificationTenantIsolationTests(TestCase):
         self.client.force_login(self.manager)
 
         response = self.client.post(
-            reverse("notification_delete",
-                    args=[self.manager_notification.pk])
+            reverse(
+                "notification_delete",
+                args=[self.manager_notification.pk],
+            )
         )
 
         self.assertEqual(response.status_code, 302)
+
         self.assertFalse(
             Notification.objects.filter(
                 pk=self.manager_notification.pk
@@ -165,12 +180,14 @@ class NotificationTenantIsolationTests(TestCase):
                 title="إشعار موظفي الجمعية",
             ).exists()
         )
+
         self.assertTrue(
             Notification.objects.filter(
                 user=self.employee2,
                 title="إشعار موظفي الجمعية",
             ).exists()
         )
+
         self.assertFalse(
             Notification.objects.filter(
                 user=self.outsider,
