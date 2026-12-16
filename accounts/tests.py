@@ -10,6 +10,7 @@ from accounts.forms import (
     UserUpdateForm,
 )
 from organizations.models import Organization
+from tenants.models import Tenant
 
 
 @override_settings(
@@ -36,6 +37,10 @@ class EmployeeTenantIsolationTests(TestCase):
             phone="0922222222",
             email="employees_org2@example.com",
         )
+
+        # إنشاء مستأجر نشط لكل جمعية
+        self.tenant1 = Tenant.objects.create(organization=self.org1)
+        self.tenant2 = Tenant.objects.create(organization=self.org2)
 
         self.manager = User.objects.create_user(
             username="employees_manager_test",
