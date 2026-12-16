@@ -13,6 +13,7 @@ from sponsorships.models import Sponsorship
 from payments.models import Payment
 from payments.forms import PaymentForm
 from payments.views import get_payment_queryset
+from tenants.models import Tenant
 
 
 class PaymentTenantIsolationTests(TestCase):
@@ -30,6 +31,9 @@ class PaymentTenantIsolationTests(TestCase):
             phone="0922222222",
             email="payment_org2@example.com",
         )
+
+        self.tenant1 = Tenant.objects.create(organization=self.org1)
+        self.tenant2 = Tenant.objects.create(organization=self.org2)
 
         self.accountant = User.objects.create_user(
             username="payment_accountant_test",
@@ -109,18 +113,13 @@ class PaymentTenantIsolationTests(TestCase):
             type("Request", (), {"user": self.accountant})()
         )
 
-        self.assertTrue(
-            queryset.filter(pk=self.payment1.pk).exists()
-        )
-        self.assertFalse(
-            queryset.filter(pk=self.payment2.pk).exists()
-        )
+        self.assertTrue(queryset.filter(pk=self.payment1.pk).exists())
+        self.assertFalse(queryset.filter(pk=self.payment2.pk).exists())
 
     def test_accountant_cannot_open_other_organization_payment(self):
         response = self.client.get(
             reverse("payment_update", args=[self.payment2.pk])
         )
-
         self.assertEqual(response.status_code, 404)
 
     def test_accountant_cannot_update_other_organization_payment(self):
@@ -164,9 +163,5 @@ class PaymentTenantIsolationTests(TestCase):
         form = PaymentForm(user=self.accountant)
         queryset = form.fields["sponsorship"].queryset
 
-        self.assertTrue(
-            queryset.filter(pk=self.sponsorship1.pk).exists()
-        )
-        self.assertFalse(
-            queryset.filter(pk=self.sponsorship2.pk).exists()
-        )
+        self.assertTrue(queryset.filter(pk=self.sponsorship1.pk).exists())
+        self.assertFalse(queryset.filter(pk=self.sponsorship2.pk).exists())
