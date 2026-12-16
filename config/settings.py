@@ -65,6 +65,7 @@ INSTALLED_APPS = [
     'notifications',
     'dashboard',
     'platform_settings',
+    'tenants.apps.TenantsConfig',
 ]
 
 
