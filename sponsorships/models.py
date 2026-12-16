@@ -1,7 +1,7 @@
 
-
 from django.db import models
 from django.core.validators import MinValueValidator
+from django.core.exceptions import ValidationError
 
 
 class Sponsorship(models.Model):
@@ -62,6 +62,42 @@ class Sponsorship(models.Model):
     )
 
     created_at = models.DateField(auto_now_add=True)
+
+    def clean(self):
+        super().clean()
+        errors = {}
+
+        if self.organization_id and self.orphan_id:
+            if self.orphan.organization_id != self.organization_id:
+                errors['orphan'] = 'اليتيم لا يتبع للجمعية المحددة.'
+
+        if self.organization_id and self.sponsor_id:
+            sponsor_belongs = (
+                self.sponsor.organization_id == self.organization_id
+                or self.sponsor.organizations.filter(
+                    pk=self.organization_id
+                ).exists()
+            )
+
+            if not sponsor_belongs:
+                errors['sponsor'] = 'الكفيل غير مرتبط بهذه الجمعية.'
+
+        if self.organization_id and self.request_id:
+            if self.request.organization_id != self.organization_id:
+                errors['request'] = 'طلب الكفالة لا يتبع لهذه الجمعية.'
+
+            if (
+                self.orphan_id
+                and self.request.orphan_id != self.orphan_id
+            ):
+                errors['request'] = 'اليتيم لا يطابق اليتيم الموجود في الطلب.'
+
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.sponsor} - {self.orphan}"
