@@ -1,6 +1,8 @@
+
 from pathlib import Path
 import os
 import dj_database_url
+
 
 # ==================================================
 # المسار الرئيسي للمشروع
@@ -65,6 +67,8 @@ INSTALLED_APPS = [
     'notifications',
     'dashboard',
     'platform_settings',
+
+    # تطبيق تعدد المستأجرين
     'tenants.apps.TenantsConfig',
 ]
 
@@ -76,14 +80,21 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
 
-    # WhiteNoise لتقديم ملفات CSS و JavaScript والصور الثابتة
     'whitenoise.middleware.WhiteNoiseMiddleware',
 
     'django.contrib.sessions.middleware.SessionMiddleware',
+
     'django.middleware.common.CommonMiddleware',
+
     'django.middleware.csrf.CsrfViewMiddleware',
+
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+
+    # تحديد المستأجر الحالي
+    'tenants.middleware.TenantMiddleware',
+
     'django.contrib.messages.middleware.MessageMiddleware',
+
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -171,7 +182,7 @@ USE_TZ = True
 
 
 # ==================================================
-# الملفات الثابتة CSS / JS / Images
+# الملفات الثابتة
 # ==================================================
 
 STATIC_URL = '/static/'
@@ -243,4 +254,3 @@ if not DEBUG:
 # ==================================================
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
