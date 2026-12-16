@@ -1,4 +1,6 @@
+
 from django.db import models
+from django.core.exceptions import ValidationError
 
 
 class Payment(models.Model):
@@ -58,6 +60,19 @@ class Payment(models.Model):
     notes = models.TextField(blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        super().clean()
+
+        if self.sponsorship_id and self.organization_id:
+            if self.sponsorship.organization_id != self.organization_id:
+                raise ValidationError({
+                    'sponsorship': 'الكفالة لا تتبع للجمعية المحددة لهذه الدفعة.'
+                })
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.amount} - {self.sponsorship}"
