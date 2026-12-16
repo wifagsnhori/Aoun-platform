@@ -31,6 +31,11 @@ python manage.py test sponsorship_request --verbosity 2
 echo "Running sponsorships isolation tests..."
 python manage.py test sponsorships --verbosity 2
 
+echo "Running payments isolation tests..."
+python manage.py test payments --verbosity 2
+
+
+
 
 echo "Collecting static files..."
 python manage.py collectstatic --noinput
