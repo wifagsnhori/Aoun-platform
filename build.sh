@@ -34,6 +34,9 @@ python manage.py test sponsorships --verbosity 2
 echo "Running payments isolation tests..."
 python manage.py test payments --verbosity 2
 
+echo "Running notifications isolation tests..."
+python manage.py test notifications --verbosity 2
+
 
 
 
