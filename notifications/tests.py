@@ -76,7 +76,6 @@ class NotificationTenantIsolationTests(TestCase):
         self.assertTrue(
             queryset.filter(pk=self.manager_notification.pk).exists()
         )
-
         self.assertFalse(
             queryset.filter(pk=self.outsider_notification.pk).exists()
         )
@@ -85,10 +84,8 @@ class NotificationTenantIsolationTests(TestCase):
         self.client.force_login(self.manager)
 
         response = self.client.post(
-            reverse(
-                "notification_mark_read",
-                args=[self.outsider_notification.pk],
-            )
+            reverse("notification_mark_read",
+                    args=[self.outsider_notification.pk])
         )
 
         self.assertEqual(response.status_code, 404)
@@ -100,14 +97,11 @@ class NotificationTenantIsolationTests(TestCase):
         self.client.force_login(self.manager)
 
         response = self.client.post(
-            reverse(
-                "notification_delete",
-                args=[self.outsider_notification.pk],
-            )
+            reverse("notification_delete",
+                    args=[self.outsider_notification.pk])
         )
 
         self.assertEqual(response.status_code, 404)
-
         self.assertTrue(
             Notification.objects.filter(
                 pk=self.outsider_notification.pk
@@ -118,10 +112,8 @@ class NotificationTenantIsolationTests(TestCase):
         self.client.force_login(self.manager)
 
         response = self.client.post(
-            reverse(
-                "notification_mark_read",
-                args=[self.manager_notification.pk],
-            )
+            reverse("notification_mark_read",
+                    args=[self.manager_notification.pk])
         )
 
         self.assertEqual(response.status_code, 302)
@@ -133,14 +125,11 @@ class NotificationTenantIsolationTests(TestCase):
         self.client.force_login(self.manager)
 
         response = self.client.post(
-            reverse(
-                "notification_delete",
-                args=[self.manager_notification.pk],
-            )
+            reverse("notification_delete",
+                    args=[self.manager_notification.pk])
         )
 
         self.assertEqual(response.status_code, 302)
-
         self.assertFalse(
             Notification.objects.filter(
                 pk=self.manager_notification.pk
@@ -151,17 +140,9 @@ class NotificationTenantIsolationTests(TestCase):
         form = NotificationForm(user=self.manager)
         queryset = form.fields["user"].queryset
 
-        self.assertTrue(
-            queryset.filter(pk=self.employee1.pk).exists()
-        )
-
-        self.assertTrue(
-            queryset.filter(pk=self.employee2.pk).exists()
-        )
-
-        self.assertFalse(
-            queryset.filter(pk=self.outsider.pk).exists()
-        )
+        self.assertTrue(queryset.filter(pk=self.employee1.pk).exists())
+        self.assertTrue(queryset.filter(pk=self.employee2.pk).exists())
+        self.assertFalse(queryset.filter(pk=self.outsider.pk).exists())
 
     def test_manager_can_send_to_all_own_organization_employees(self):
         self.client.force_login(self.manager)
@@ -184,14 +165,12 @@ class NotificationTenantIsolationTests(TestCase):
                 title="إشعار موظفي الجمعية",
             ).exists()
         )
-
         self.assertTrue(
             Notification.objects.filter(
                 user=self.employee2,
                 title="إشعار موظفي الجمعية",
             ).exists()
         )
-
         self.assertFalse(
             Notification.objects.filter(
                 user=self.outsider,
@@ -199,24 +178,17 @@ class NotificationTenantIsolationTests(TestCase):
             ).exists()
         )
 
-    def test_manager_cannot_send_to_employee_in_another_organization(self):
-        self.client.force_login(self.manager)
-
-        response = self.client.post(
-            reverse("notification_create"),
-            {
+    def test_manager_form_rejects_employee_from_another_organization(self):
+        form = NotificationForm(
+            data={
                 "recipient_scope": "SINGLE",
                 "user": self.outsider.pk,
                 "title": "محاولة إرسال خارج الجمعية",
                 "message": "اختبار العزل.",
                 "notification_type": "GENERAL",
             },
+            user=self.manager,
         )
 
-        self.assertEqual(response.status_code, 200)
-
-        self.assertFalse(
-            Notification.objects.filter(
-                title="محاولة إرسال خارج الجمعية"
-            ).exists()
-        )
+        self.assertFalse(form.is_valid())
+        self.assertIn("user", form.errors)
