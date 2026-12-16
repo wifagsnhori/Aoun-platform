@@ -1,5 +1,8 @@
 
-from django.test import TestCase
+from django.test import TestCase, RequestFactory
+from django.http import HttpResponse
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AnonymousUser
 
 from organizations.models import Organization
 from tenants.models import Tenant
@@ -9,9 +12,13 @@ from tenants.context import (
     reset_current_tenant,
     has_tenant_context,
 )
+from tenants.middleware import TenantMiddleware
 
 
-class TenantModelTests(TestCase):
+User = get_user_model()
+
+
+class TenantTestBase(TestCase):
 
     def setUp(self):
         self.organization1 = Organization.objects.create(
@@ -35,6 +42,9 @@ class TenantModelTests(TestCase):
         self.tenant2 = Tenant.objects.create(
             organization=self.organization2
         )
+
+
+class TenantModelTests(TenantTestBase):
 
     def test_tenant_is_linked_to_correct_organization(self):
         self.assertEqual(
@@ -60,7 +70,6 @@ class TenantModelTests(TestCase):
     def test_tenant_can_be_deactivated(self):
         self.tenant1.is_active = False
         self.tenant1.save()
-
         self.tenant1.refresh_from_db()
 
         self.assertFalse(self.tenant1.is_active)
@@ -69,68 +78,134 @@ class TenantModelTests(TestCase):
 class TenantContextTests(TestCase):
 
     def test_context_is_empty_by_default(self):
-        self.assertIsNone(
-            get_current_tenant_id()
-        )
-
-        self.assertFalse(
-            has_tenant_context()
-        )
+        self.assertIsNone(get_current_tenant_id())
+        self.assertFalse(has_tenant_context())
 
     def test_context_stores_tenant_id(self):
         token = set_current_tenant(15)
 
         try:
-            self.assertEqual(
-                get_current_tenant_id(),
-                15
-            )
-
-            self.assertTrue(
-                has_tenant_context()
-            )
-
+            self.assertEqual(get_current_tenant_id(), 15)
+            self.assertTrue(has_tenant_context())
         finally:
             reset_current_tenant(token)
 
     def test_context_is_reset_after_request(self):
         token = set_current_tenant(20)
 
-        self.assertEqual(
-            get_current_tenant_id(),
-            20
-        )
+        self.assertEqual(get_current_tenant_id(), 20)
 
         reset_current_tenant(token)
 
-        self.assertIsNone(
-            get_current_tenant_id()
-        )
+        self.assertIsNone(get_current_tenant_id())
 
     def test_context_can_be_changed_and_restored(self):
         first_token = set_current_tenant(10)
 
         try:
-            self.assertEqual(
-                get_current_tenant_id(),
-                10
-            )
+            self.assertEqual(get_current_tenant_id(), 10)
 
             second_token = set_current_tenant(20)
 
             try:
-                self.assertEqual(
-                    get_current_tenant_id(),
-                    20
-                )
-
+                self.assertEqual(get_current_tenant_id(), 20)
             finally:
                 reset_current_tenant(second_token)
 
-            self.assertEqual(
-                get_current_tenant_id(),
-                10
-            )
-
+            self.assertEqual(get_current_tenant_id(), 10)
         finally:
             reset_current_tenant(first_token)
+
+
+class TenantMiddlewareTests(TenantTestBase):
+
+    def setUp(self):
+        super().setUp()
+
+        self.factory = RequestFactory()
+
+        self.employee1 = User.objects.create_user(
+            username="tenant_employee_1",
+            password="TestPassword123",
+            role="MANAGER",
+            organization=self.organization1,
+        )
+
+        self.employee2 = User.objects.create_user(
+            username="tenant_employee_2",
+            password="TestPassword123",
+            role="ACCOUNTANT",
+            organization=self.organization2,
+        )
+
+        self.admin = User.objects.create_user(
+            username="platform_admin",
+            password="TestPassword123",
+            role="ADMIN",
+        )
+
+    def run_middleware(self, user):
+        request = self.factory.get("/")
+        request.user = user
+
+        captured_tenant = {}
+
+        def get_response(request):
+            captured_tenant["id"] = get_current_tenant_id()
+            return HttpResponse("OK")
+
+        middleware = TenantMiddleware(get_response)
+        response = middleware(request)
+
+        return response, captured_tenant.get("id")
+
+    def test_employee_gets_own_organization_tenant(self):
+        response, tenant_id = self.run_middleware(self.employee1)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(tenant_id, self.tenant1.id)
+
+    def test_second_employee_gets_second_tenant(self):
+        response, tenant_id = self.run_middleware(self.employee2)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(tenant_id, self.tenant2.id)
+
+    def test_admin_does_not_get_tenant_context(self):
+        response, tenant_id = self.run_middleware(self.admin)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(tenant_id)
+
+    def test_anonymous_user_does_not_get_tenant_context(self):
+        response, tenant_id = self.run_middleware(AnonymousUser())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(tenant_id)
+
+    def test_employee_without_organization_gets_no_tenant(self):
+        employee = User.objects.create_user(
+            username="employee_without_org",
+            password="TestPassword123",
+            role="MANAGER",
+        )
+
+        response, tenant_id = self.run_middleware(employee)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(tenant_id)
+
+    def test_inactive_tenant_is_not_assigned(self):
+        self.tenant1.is_active = False
+        self.tenant1.save()
+
+        response, tenant_id = self.run_middleware(self.employee1)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(tenant_id)
+
+    def test_tenant_context_is_reset_after_request(self):
+        self.run_middleware(self.employee1)
+
+        self.assertIsNone(get_current_tenant_id())
+        self.assertFalse(has_tenant_context())
