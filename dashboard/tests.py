@@ -1,5 +1,6 @@
 
 from datetime import date
+from unittest.mock import patch
 
 from django.test import TestCase
 from django.contrib.auth import get_user_model
@@ -77,6 +78,7 @@ class DashboardTenantIsolationTests(TestCase):
             full_name="كفيل مشترك",
             phone="0900000005",
         )
+
         self.shared_sponsor.organizations.add(self.org1)
 
         self.request = type(
@@ -91,6 +93,7 @@ class DashboardTenantIsolationTests(TestCase):
         self.assertTrue(
             data["orphans"].filter(pk=self.orphan1.pk).exists()
         )
+
         self.assertFalse(
             data["orphans"].filter(pk=self.orphan2.pk).exists()
         )
@@ -98,6 +101,7 @@ class DashboardTenantIsolationTests(TestCase):
         self.assertTrue(
             data["sponsors"].filter(pk=self.sponsor1.pk).exists()
         )
+
         self.assertFalse(
             data["sponsors"].filter(pk=self.sponsor2.pk).exists()
         )
@@ -152,3 +156,138 @@ class DashboardTenantIsolationTests(TestCase):
 
         self.assertIsNotNone(inactive_decision)
         self.assertEqual(inactive_decision["value"], 2)
+
+
+class AIAnalysisAccessTests(TestCase):
+
+    def setUp(self):
+        self.org1 = Organization.objects.create(
+            name="جمعية اختبار التحليل الأولى",
+            address="الخرطوم",
+            phone="0911111111",
+            email="ai_org1@example.com",
+        )
+
+        self.org2 = Organization.objects.create(
+            name="جمعية اختبار التحليل الثانية",
+            address="أم درمان",
+            phone="0922222222",
+            email="ai_org2@example.com",
+        )
+
+        self.manager = User.objects.create_user(
+            username="ai_test_manager",
+            password="TestPassword123",
+            role="MANAGER",
+            organization=self.org1,
+        )
+
+        self.admin = User.objects.create_user(
+            username="ai_test_admin",
+            password="TestPassword123",
+            role="ADMIN",
+            organization=None,
+        )
+
+        self.sponsor = User.objects.create_user(
+            username="ai_test_sponsor",
+            password="TestPassword123",
+            role="SPONSOR",
+            organization=None,
+        )
+
+        self.orphan1 = Orphan.objects.create(
+            organization=self.org1,
+            full_name="يتيم الجمعية الأولى",
+            date_of_birth=date(2015, 1, 1),
+            gender="MALE",
+            guardian_name="ولي الأمر الأول",
+            guardian_phone="0900000001",
+            address="الخرطوم",
+        )
+
+        self.orphan2 = Orphan.objects.create(
+            organization=self.org2,
+            full_name="يتيم الجمعية الثانية",
+            date_of_birth=date(2016, 1, 1),
+            gender="FEMALE",
+            guardian_name="ولي الأمر الثاني",
+            guardian_phone="0900000002",
+            address="أم درمان",
+        )
+
+    def test_anonymous_user_cannot_access_ai_analysis(self):
+        response = self.client.get("/ai-analysis/")
+
+        self.assertEqual(response.status_code, 302)
+
+    def test_sponsor_cannot_access_ai_analysis(self):
+        self.client.force_login(self.sponsor)
+
+        response = self.client.get("/ai-analysis/")
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_manager_can_access_ai_analysis(self):
+        self.client.force_login(self.manager)
+
+        response = self.client.get("/ai-analysis/")
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_admin_can_access_ai_analysis(self):
+        self.client.force_login(self.admin)
+
+        response = self.client.get("/ai-analysis/")
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_manager_analysis_uses_only_own_organization(self):
+        self.client.force_login(self.manager)
+
+        empty_results = {
+            "ml_orphan_display": [],
+            "ml_needs_display": [],
+            "ml_sponsor_display": [],
+            "ml_matching_display": [],
+        }
+
+        with patch(
+            "dashboard.views.train_orphan_model",
+            return_value=None
+        ), patch(
+            "dashboard.views.train_needs_model",
+            return_value=None
+        ), patch(
+            "dashboard.views.train_sponsor_model",
+            return_value=None
+        ), patch(
+            "dashboard.views.train_matching_model",
+            return_value=None
+        ), patch(
+            "dashboard.views.run_ai_analysis",
+            return_value=empty_results
+        ) as analysis_mock:
+
+            response = self.client.post(
+                "/ai-analysis/",
+                {"run_analysis": "1"}
+            )
+
+        self.assertEqual(response.status_code, 302)
+
+        analysis_mock.assert_called_once()
+
+        organization, orphans, sponsors, sponsorships = (
+            analysis_mock.call_args.args
+        )
+
+        self.assertEqual(organization, self.org1)
+
+        self.assertTrue(
+            orphans.filter(pk=self.orphan1.pk).exists()
+        )
+
+        self.assertFalse(
+            orphans.filter(pk=self.orphan2.pk).exists()
+        )
