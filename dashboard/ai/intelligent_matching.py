@@ -95,6 +95,93 @@ def _get_sponsor_matching_data(sponsor):
     }
 
 
+def _get_all_sponsors_matching_data(sponsors, organization_id):
+
+    sponsor_ids = [
+        sponsor.id for sponsor in sponsors
+        if sponsor.organization_id == organization_id
+    ]
+
+    if not sponsor_ids:
+        return {}
+
+    sponsorship_rows = Sponsorship.objects.filter(
+        sponsor_id__in=sponsor_ids,
+        organization_id=organization_id
+    ).values('sponsor_id').annotate(
+        sponsor_load=Count('id'),
+        active_sponsorships=Count(
+            'id',
+            filter=Q(status='ACTIVE')
+        )
+    )
+
+    sponsorship_data = {
+        row['sponsor_id']: {
+            'sponsor_load': row['sponsor_load'] or 0,
+            'active_sponsorships': (
+                row['active_sponsorships'] or 0
+            )
+        }
+        for row in sponsorship_rows
+    }
+
+    payment_rows = Payment.objects.filter(
+        sponsorship__sponsor_id__in=sponsor_ids,
+        organization_id=organization_id
+    ).values(
+        'sponsorship__sponsor_id'
+    ).annotate(
+        completed=Count(
+            'id',
+            filter=Q(status='COMPLETED')
+        ),
+        total=Count('id')
+    )
+
+    payment_data = {
+        row['sponsorship__sponsor_id']: {
+            'completed': row['completed'] or 0,
+            'total': row['total'] or 0
+        }
+        for row in payment_rows
+    }
+
+    result = {}
+
+    for sponsor_id in sponsor_ids:
+
+        sponsorship = sponsorship_data.get(
+            sponsor_id,
+            {}
+        )
+
+        payments = payment_data.get(
+            sponsor_id,
+            {}
+        )
+
+        completed = payments.get('completed', 0)
+        total = payments.get('total', 0)
+
+        payment_rate = (
+            completed / total
+            if total > 0 else 0
+        )
+
+        result[sponsor_id] = {
+            'sponsor_load': sponsorship.get(
+                'sponsor_load', 0
+            ),
+            'active_sponsorships': sponsorship.get(
+                'active_sponsorships', 0
+            ),
+            'payment_rate': payment_rate
+        }
+
+    return result
+
+
 def _build_matching_features(orphan_data, sponsor_data):
 
     return {
@@ -131,17 +218,29 @@ def match(orphan, sponsors):
 
     suggestions = []
 
-    # حساب احتياجات اليتيم مرة واحدة فقط
+    # تحويل الكفلاء إلى قائمة لتجنب إعادة قراءة QuerySet
+    sponsors = list(sponsors)
+
+    # حساب احتياجات اليتيم مرة واحدة
     orphan_data = _get_orphan_matching_data(orphan)
+
+    # جلب بيانات الكفلاء باستعلامات مجمعة
+    sponsors_data = _get_all_sponsors_matching_data(
+        sponsors,
+        orphan.organization_id
+    )
 
     for sponsor in sponsors:
 
         if sponsor.organization_id != orphan.organization_id:
             continue
 
-        try:
+        sponsor_data = sponsors_data.get(sponsor.id)
 
-            sponsor_data = _get_sponsor_matching_data(sponsor)
+        if sponsor_data is None:
+            continue
+
+        try:
 
             features = _build_matching_features(
                 orphan_data,
@@ -169,7 +268,9 @@ def match(orphan, sponsors):
                     if features['need_priority'] == 2
                     else 'منخفضة'
                 ),
-                'match_percentage': round(probability, 2)
+                'match_percentage': round(
+                    probability, 2
+                )
             })
 
         except Exception as error:
@@ -191,4 +292,3 @@ def match(orphan, sponsors):
 
 def train():
     return train_matching_model()
-
