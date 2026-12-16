@@ -91,14 +91,12 @@ class PaymentUpdateForm(forms.ModelForm):
         fields = [
             'amount',
             'payment_date',
-            'status',
             'notes',
         ]
 
         labels = {
             'amount': 'المبلغ بالجنيه السوداني',
             'payment_date': 'تاريخ الدفع',
-            'status': 'حالة الدفعة',
             'notes': 'ملاحظات',
         }
 
