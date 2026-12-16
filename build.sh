@@ -39,6 +39,9 @@ python manage.py test payments --verbosity 2
 echo "Running notifications isolation tests..."
 python manage.py test notifications --verbosity 2
 
+echo "Running accounts isolation tests..."
+python manage.py test accounts --verbosity 2
+
 echo "Running dashboard isolation tests..."
 python manage.py test dashboard --verbosity 2
 
