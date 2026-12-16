@@ -12,6 +12,9 @@ python manage.py migrate --noinput
 echo "Creating tenants for existing organizations..."
 python manage.py create_tenants
 
+echo "Checking duplicate orphan records..."
+python manage.py check_duplicate_orphans
+
 echo "Collecting static files..."
 python manage.py collectstatic --noinput
 
