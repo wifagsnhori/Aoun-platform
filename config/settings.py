@@ -90,6 +90,9 @@ MIDDLEWARE = [
 
     'django.contrib.auth.middleware.AuthenticationMiddleware',
 
+'tenants.admin_middleware.AdminRoleMiddleware',
+
+
     # تحديد المستأجر الحالي
     'tenants.middleware.TenantMiddleware',
 
