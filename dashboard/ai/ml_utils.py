@@ -64,7 +64,7 @@ def train_classifier(csv_name, model_name, features, target, min_rows=10):
     )
 
     # إلغاء النسخة القديمة من الذاكرة بعد إعادة التدريب
-    _load_model_cashed.cache_clear()
+_load_model_cached.cache_clear()
 
     return model
 
