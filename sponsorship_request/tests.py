@@ -122,3 +122,56 @@ class SponsorshipRequestTenantIsolationTests(TestCase):
         self.assertFalse(
             organization_queryset.filter(pk=self.org2.pk).exists()
         )
+
+    def test_employee_ajax_matching_ignores_other_organization_parameter(self):
+        response = self.client.get(
+            reverse("matching_orphans"),
+            {
+                "monthly_amount": "5000",
+                "organization": self.org2.pk,
+            }
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        results = response.json()["results"]
+        result_ids = [item["id"] for item in results]
+
+        self.assertIn(self.orphan1.pk, result_ids)
+        self.assertNotIn(self.orphan2.pk, result_ids)
+
+    def test_public_ajax_matching_returns_only_page_organization(self):
+        self.client.logout()
+
+        response = self.client.get(
+            reverse(
+                "public_matching_orphans",
+                args=[self.org1.slug]
+            ),
+            {"monthly_amount": "5000"}
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        results = response.json()["results"]
+        result_ids = [item["id"] for item in results]
+
+        self.assertIn(self.orphan1.pk, result_ids)
+        self.assertNotIn(self.orphan2.pk, result_ids)
+
+        for item in results:
+            self.assertEqual(
+                set(item.keys()),
+                {"id", "label", "age", "gender", "organization"}
+            )
+
+    def test_employee_cannot_query_public_matching_for_other_org(self):
+        response = self.client.get(
+            reverse(
+                "public_matching_orphans",
+                args=[self.org2.slug]
+            ),
+            {"monthly_amount": "5000"}
+        )
+
+        self.assertEqual(response.status_code, 403)
