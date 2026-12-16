@@ -1,6 +1,7 @@
 
 from django.db.models import Count, Q
 
+from sponsors.models import Sponsor
 from sponsorships.models import Sponsorship
 from payments.models import Payment
 
@@ -17,11 +18,33 @@ FEATURES = [
 ]
 
 
-def get_sponsor_features(sponsor):
+def get_sponsor_features(sponsor, organization=None):
+
+    if organization is None:
+        organization_id = sponsor.organization_id
+    else:
+        organization_id = organization.pk
+
+    belongs_to_organization = (
+        sponsor.organization_id == organization_id
+        or sponsor.organizations.filter(
+            pk=organization_id
+        ).exists()
+    )
+
+    if not belongs_to_organization:
+        return {
+            'total_sponsorships': 0,
+            'active_sponsorships': 0,
+            'completed_payments': 0,
+            'pending_payments': 0,
+            'failed_payments': 0,
+            'payment_rate': 0
+        }
 
     sponsorships = Sponsorship.objects.filter(
         sponsor=sponsor,
-        organization=sponsor.organization
+        organization_id=organization_id
     )
 
     sponsorship_data = sponsorships.aggregate(
@@ -34,7 +57,7 @@ def get_sponsor_features(sponsor):
 
     payments = Payment.objects.filter(
         sponsorship__in=sponsorships,
-        organization=sponsor.organization
+        organization_id=organization_id
     )
 
     payment_data = payments.aggregate(
@@ -87,9 +110,12 @@ def train_sponsor_model():
     )
 
 
-def predict_sponsor(sponsor):
+def predict_sponsor(sponsor, organization=None):
 
-    values = get_sponsor_features(sponsor)
+    values = get_sponsor_features(
+        sponsor,
+        organization
+    )
 
     probabilities = predict_probability(
         'sponsor_model.joblib',
@@ -119,4 +145,3 @@ def predict_sponsor(sponsor):
 
 def train():
     return train_sponsor_model()
-
