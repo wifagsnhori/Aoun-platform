@@ -1,6 +1,7 @@
 
 from django.db.models import Count, Sum, Q
 
+from sponsors.models import Sponsor
 from sponsorships.models import Sponsorship
 from payments.models import Payment
 from orphan_needs.models import OrphanNeed
@@ -52,11 +53,14 @@ def _get_orphan_matching_data(orphan):
     }
 
 
-def _get_sponsor_matching_data(sponsor):
+def _get_sponsor_matching_data(sponsor, organization_id=None):
+
+    if organization_id is None:
+        organization_id = sponsor.organization_id
 
     sponsorships = Sponsorship.objects.filter(
         sponsor=sponsor,
-        organization=sponsor.organization
+        organization_id=organization_id
     )
 
     sponsorship_data = sponsorships.aggregate(
@@ -69,7 +73,7 @@ def _get_sponsor_matching_data(sponsor):
 
     payment_data = Payment.objects.filter(
         sponsorship__in=sponsorships,
-        organization=sponsor.organization
+        organization_id=organization_id
     ).aggregate(
         completed=Count(
             'id',
@@ -99,14 +103,30 @@ def _get_all_sponsors_matching_data(sponsors, organization_id):
 
     sponsor_ids = [
         sponsor.id for sponsor in sponsors
-        if sponsor.organization_id == organization_id
     ]
 
     if not sponsor_ids:
         return {}
 
+    # التحقق من ارتباط الكفلاء بالجمعية
+    # سواء كانت الجمعية الأساسية أو جمعية إضافية.
+    eligible_sponsor_ids = list(
+        Sponsor.objects.filter(
+            pk__in=sponsor_ids
+        ).filter(
+            Q(organization_id=organization_id) |
+            Q(organizations__id=organization_id)
+        ).values_list(
+            'id',
+            flat=True
+        ).distinct()
+    )
+
+    if not eligible_sponsor_ids:
+        return {}
+
     sponsorship_rows = Sponsorship.objects.filter(
-        sponsor_id__in=sponsor_ids,
+        sponsor_id__in=eligible_sponsor_ids,
         organization_id=organization_id
     ).values('sponsor_id').annotate(
         sponsor_load=Count('id'),
@@ -127,7 +147,7 @@ def _get_all_sponsors_matching_data(sponsors, organization_id):
     }
 
     payment_rows = Payment.objects.filter(
-        sponsorship__sponsor_id__in=sponsor_ids,
+        sponsorship__sponsor_id__in=eligible_sponsor_ids,
         organization_id=organization_id
     ).values(
         'sponsorship__sponsor_id'
@@ -149,7 +169,7 @@ def _get_all_sponsors_matching_data(sponsors, organization_id):
 
     result = {}
 
-    for sponsor_id in sponsor_ids:
+    for sponsor_id in eligible_sponsor_ids:
 
         sponsorship = sponsorship_data.get(
             sponsor_id,
@@ -192,11 +212,22 @@ def _build_matching_features(orphan_data, sponsor_data):
 
 def get_matching_features(orphan, sponsor):
 
-    if orphan.organization_id != sponsor.organization_id:
+    belongs_to_organization = (
+        sponsor.organization_id == orphan.organization_id
+        or sponsor.organizations.filter(
+            pk=orphan.organization_id
+        ).exists()
+    )
+
+    if not belongs_to_organization:
         return None
 
     orphan_data = _get_orphan_matching_data(orphan)
-    sponsor_data = _get_sponsor_matching_data(sponsor)
+
+    sponsor_data = _get_sponsor_matching_data(
+        sponsor,
+        orphan.organization_id
+    )
 
     return _build_matching_features(
         orphan_data,
@@ -218,22 +249,16 @@ def match(orphan, sponsors):
 
     suggestions = []
 
-    # تحويل الكفلاء إلى قائمة لتجنب إعادة قراءة QuerySet
     sponsors = list(sponsors)
 
-    # حساب احتياجات اليتيم مرة واحدة
     orphan_data = _get_orphan_matching_data(orphan)
 
-    # جلب بيانات الكفلاء باستعلامات مجمعة
     sponsors_data = _get_all_sponsors_matching_data(
         sponsors,
         orphan.organization_id
     )
 
     for sponsor in sponsors:
-
-        if sponsor.organization_id != orphan.organization_id:
-            continue
 
         sponsor_data = sponsors_data.get(sponsor.id)
 
@@ -277,7 +302,8 @@ def match(orphan, sponsors):
 
             print(
                 f'Matching error '
-                f'(orphan={orphan.id}, sponsor={sponsor.id}): {error}'
+                f'(orphan={orphan.id}, sponsor={sponsor.id}): {error}',
+                flush=True
             )
 
             continue
