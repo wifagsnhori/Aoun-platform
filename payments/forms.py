@@ -1,12 +1,9 @@
+
 from django import forms
 
 from .models import Payment
 from sponsorships.models import Sponsorship
 
-
-# ==========================================
-# نموذج تسجيل دفعة بواسطة موظف الحسابات
-# ==========================================
 
 class PaymentForm(forms.ModelForm):
 
@@ -42,29 +39,41 @@ class PaymentForm(forms.ModelForm):
         }
 
     def __init__(self, *args, user=None, organization=None, **kwargs):
-
         super().__init__(*args, **kwargs)
 
         if user and user.role != 'ADMIN':
             organization = user.organization
 
+        self.organization = organization
+
         self.fields['sponsorship'].queryset = (
             Sponsorship.objects.filter(
-                organization=organization
+                organization=organization,
+                status='ACTIVE'
             )
         ) if organization else Sponsorship.objects.none()
 
     def clean(self):
-
         cleaned_data = super().clean()
 
         sponsorship = cleaned_data.get('sponsorship')
         payment_method = cleaned_data.get('payment_method')
 
-        if sponsorship and sponsorship.status != 'ACTIVE':
-            raise forms.ValidationError(
-                'لا يمكن تسجيل دفعة لكفالة غير نشطة.'
-            )
+        if sponsorship:
+            if not self.organization:
+                raise forms.ValidationError(
+                    'لا توجد جمعية محددة لتسجيل الدفعة.'
+                )
+
+            if sponsorship.organization_id != self.organization.pk:
+                raise forms.ValidationError(
+                    'الكفالة لا تتبع لجمعيتك.'
+                )
+
+            if sponsorship.status != 'ACTIVE':
+                raise forms.ValidationError(
+                    'لا يمكن تسجيل دفعة لكفالة غير نشطة.'
+                )
 
         if payment_method == 'ELECTRONIC':
             raise forms.ValidationError(
@@ -73,10 +82,6 @@ class PaymentForm(forms.ModelForm):
 
         return cleaned_data
 
-
-# ==========================================
-# نموذج تعديل بيانات الدفعة
-# ==========================================
 
 class PaymentUpdateForm(forms.ModelForm):
 
@@ -109,10 +114,6 @@ class PaymentUpdateForm(forms.ModelForm):
             ),
         }
 
-
-# ==========================================
-# نموذج إرسال إيصال تحويل بواسطة الكفيل
-# ==========================================
 
 class SponsorPaymentForm(forms.ModelForm):
 
@@ -150,7 +151,6 @@ class SponsorPaymentForm(forms.ModelForm):
         }
 
     def __init__(self, *args, sponsor=None, **kwargs):
-
         super().__init__(*args, **kwargs)
 
         self.sponsor = sponsor
@@ -165,14 +165,19 @@ class SponsorPaymentForm(forms.ModelForm):
         self.fields['payment_receipt'].required = True
 
     def clean(self):
-
         cleaned_data = super().clean()
 
         sponsorship = cleaned_data.get('sponsorship')
 
-        if sponsorship and sponsorship.sponsor_id != self.sponsor.id:
-            raise forms.ValidationError(
-                'هذه الكفالة لا تتبع حسابك.'
-            )
+        if sponsorship:
+            if not self.sponsor:
+                raise forms.ValidationError(
+                    'لا يوجد حساب كفيل مرتبط بالطلب.'
+                )
+
+            if sponsorship.sponsor_id != self.sponsor.pk:
+                raise forms.ValidationError(
+                    'هذه الكفالة لا تتبع حسابك.'
+                )
 
         return cleaned_data
