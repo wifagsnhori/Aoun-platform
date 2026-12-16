@@ -1,4 +1,3 @@
-
 from django import forms
 
 from .models import OrphanNeed
@@ -31,6 +30,9 @@ class OrphanNeedForm(forms.ModelForm):
             self.fields['orphan'].queryset = Orphan.objects.filter(
                 organization_id=user.organization_id
             )
+
+        elif user and user.role == 'ADMIN':
+            self.fields['orphan'].queryset = Orphan.objects.all()
 
     def clean_orphan(self):
         orphan = self.cleaned_data.get('orphan')
