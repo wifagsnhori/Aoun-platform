@@ -26,13 +26,8 @@ class SponsorTenantIsolationTests(TestCase):
             email="sponsor_org2@example.com",
         )
 
-        # إنشاء Tenant نشط لكل جمعية
-        self.tenant1 = Tenant.objects.create(
-            organization=self.org1
-        )
-        self.tenant2 = Tenant.objects.create(
-            organization=self.org2
-        )
+        self.tenant1 = Tenant.objects.create(organization=self.org1)
+        self.tenant2 = Tenant.objects.create(organization=self.org2)
 
         self.employee = User.objects.create_user(
             username="sponsor_staff_test",
@@ -67,12 +62,8 @@ class SponsorTenantIsolationTests(TestCase):
             type("Request", (), {"user": self.employee})()
         )
 
-        self.assertTrue(
-            queryset.filter(pk=self.sponsor1.pk).exists()
-        )
-        self.assertFalse(
-            queryset.filter(pk=self.sponsor2.pk).exists()
-        )
+        self.assertTrue(queryset.filter(pk=self.sponsor1.pk).exists())
+        self.assertFalse(queryset.filter(pk=self.sponsor2.pk).exists())
 
     def test_employee_can_see_shared_sponsor(self):
         queryset = get_sponsor_queryset(
@@ -87,7 +78,6 @@ class SponsorTenantIsolationTests(TestCase):
         response = self.client.get(
             reverse("sponsor_update", args=[self.sponsor2.pk])
         )
-
         self.assertEqual(response.status_code, 404)
 
     def test_employee_cannot_update_other_organization_sponsor(self):
@@ -103,7 +93,25 @@ class SponsorTenantIsolationTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
         self.sponsor2.refresh_from_db()
-        self.assertEqual(
-            self.sponsor2.full_name,
-            "كفيل الجمعية الثانية",
+        self.assertEqual(self.sponsor2.full_name, "كفيل الجمعية الثانية")
+
+    def test_employee_can_view_shared_sponsor_but_cannot_edit_it(self):
+        response = self.client.get(
+            reverse("sponsor_update", args=[self.shared_sponsor.pk])
         )
+        self.assertEqual(response.status_code, 404)
+
+    def test_employee_cannot_update_shared_sponsor_from_other_primary_org(self):
+        response = self.client.post(
+            reverse("sponsor_update", args=[self.shared_sponsor.pk]),
+            {
+                "full_name": "اسم معدل",
+                "phone": "0900000003",
+                "email": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+        self.shared_sponsor.refresh_from_db()
+        self.assertEqual(self.shared_sponsor.full_name, "كفيل مشترك")
