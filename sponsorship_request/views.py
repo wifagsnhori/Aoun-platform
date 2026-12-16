@@ -386,6 +386,11 @@ def public_matching_orphans(request, slug):
 
 @require_GET
 def matching_orphans(request):
+    """
+    المطابقة الذكية للأيتام مع ضمان عزل بيانات الجمعيات.
+    الكفيل والزائر يجب أن يحددا الجمعية أولاً.
+    """
+
     allowed_roles = [
         'ADMIN',
         'MANAGER',
@@ -394,9 +399,11 @@ def matching_orphans(request):
         'ORPHAN_STAFF'
     ]
 
-    if request.user.is_authenticated:
-        if request.user.role not in allowed_roles:
-            return JsonResponse({'results': []}, status=403)
+    is_authenticated = request.user.is_authenticated
+    user_role = request.user.role if is_authenticated else None
+
+    if is_authenticated and user_role not in allowed_roles:
+        return JsonResponse({'results': []}, status=403)
 
     try:
         monthly_amount = Decimal(
@@ -427,7 +434,8 @@ def matching_orphans(request):
 
     organization = None
 
-    if request.user.is_authenticated and request.user.role in [
+    # موظفو الجمعية: المطابقة داخل جمعيتهم فقط
+    if user_role in [
         'MANAGER',
         'SPONSORSHIP_Staff',
         'ORPHAN_STAFF'
@@ -437,11 +445,28 @@ def matching_orphans(request):
 
         organization = request.user.organization
 
+    # الكفيل والزائر: يجب تحديد جمعية
+    elif user_role != 'ADMIN':
+        if not organization_id:
+            return JsonResponse({'results': []})
+
+        organization = Organization.objects.filter(
+            pk=organization_id,
+            status='ACTIVE'
+        ).first()
+
+        if not organization:
+            return JsonResponse({'results': []})
+
+    # المدير العام يمكنه المطابقة على مستوى المنصة
     elif organization_id:
-        organization = get_object_or_404(
-            Organization,
-            pk=organization_id
-        )
+        organization = Organization.objects.filter(
+            pk=organization_id,
+            status='ACTIVE'
+        ).first()
+
+        if not organization:
+            return JsonResponse({'results': []})
 
     matching = get_available_orphans(
         monthly_amount=monthly_amount,
