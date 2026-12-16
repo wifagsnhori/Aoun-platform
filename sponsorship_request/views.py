@@ -211,7 +211,6 @@ def public_request_create(request, slug):
         if request.user.role not in allowed_roles:
             return redirect('home')
 
-        # منع موظف جمعية من تقديم طلب عبر صفحة جمعية أخرى
         if (
             request.user.role in ['MANAGER', 'SPONSORSHIP_Staff']
             and request.user.organization_id != organization.pk
@@ -238,7 +237,6 @@ def public_request_create(request, slug):
 
                     sponsorship_request = form.save(commit=False)
 
-                    # تثبيت الجمعية من الخادم
                     sponsorship_request.organization = organization
 
                     follow_up_token = get_random_string(32)
@@ -379,10 +377,7 @@ def public_matching_orphans(request, slug):
             'id': item['orphan'].id,
             'label': f"يتيم - العمر {item['age']} سنة",
             'age': item['age'],
-            'gender': 
-
-                 item['orphan'].get_gender_display(),
-                                         
+            'gender': item['orphan'].get_gender_display(),
             'organization': item['organization']
         })
 
@@ -436,16 +431,13 @@ def matching_orphans(request):
         'MANAGER',
         'SPONSORSHIP_Staff',
         'ORPHAN_STAFF'
-
     ]:
+        if not request.user.organization_id:
+            return JsonResponse({'results': []}, status=403)
+
         organization = request.user.organization
 
-        if not organization:
-            return JsonResponse({'results': []})
-
     elif organization_id:
-        from organizations.models import Organization
-
         organization = get_object_or_404(
             Organization,
             pk=organization_id
@@ -466,8 +458,7 @@ def matching_orphans(request):
             'id': item['orphan'].id,
             'label': f"يتيم - العمر {item['age']} سنة",
             'age': item['age'],
-            'gender': 
-                 item['orphan'].get_gender_display(),
+            'gender': item['orphan'].get_gender_display(),
             'organization': item['organization']
         })
 
@@ -727,4 +718,3 @@ def request_update_status(request, pk, status):
         )
 
     return redirect('request_list')
-
