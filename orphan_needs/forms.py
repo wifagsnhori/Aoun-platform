@@ -1,5 +1,6 @@
 
 from django import forms
+
 from .models import OrphanNeed
 from orphans.models import Orphan
 
@@ -55,7 +56,6 @@ class OrphanNeedUpdateForm(OrphanNeedForm):
             'category',
             'description',
             'estimated_cost',
-            'status',
         ]
 
         labels = {
@@ -63,7 +63,4 @@ class OrphanNeedUpdateForm(OrphanNeedForm):
             'category': 'نوع الاحتياج',
             'description': 'وصف الاحتياج',
             'estimated_cost': 'التكلفة التقديرية',
-            'status': 'حالة الاحتياج',
         }
-
-
