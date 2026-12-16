@@ -165,3 +165,36 @@ class PaymentTenantIsolationTests(TestCase):
 
         self.assertTrue(queryset.filter(pk=self.sponsorship1.pk).exists())
         self.assertFalse(queryset.filter(pk=self.sponsorship2.pk).exists())
+
+    def test_accountant_cannot_change_payment_status_through_update_form(self):
+        response = self.client.post(
+            reverse("payment_update", args=[self.payment1.pk]),
+            {
+                "amount": "7000",
+                "payment_date": "2026-01-10",
+                "status": "PENDING",
+                "notes": "تعديل بيانات فقط",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        self.payment1.refresh_from_db()
+        self.assertEqual(self.payment1.status, "COMPLETED")
+        self.assertEqual(self.payment1.amount, Decimal("7000"))
+
+    def test_accountant_can_edit_processed_payment_data(self):
+        response = self.client.post(
+            reverse("payment_update", args=[self.payment1.pk]),
+            {
+                "amount": "8000",
+                "payment_date": "2026-01-15",
+                "notes": "تم تعديل البيانات",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        self.payment1.refresh_from_db()
+        self.assertEqual(self.payment1.amount, Decimal("8000"))
+        self.assertEqual(self.payment1.status, "COMPLETED")
