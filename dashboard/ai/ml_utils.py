@@ -1,5 +1,7 @@
+
 from pathlib import Path
 from functools import lru_cache
+import gc
 
 import pandas as pd
 import joblib
@@ -16,60 +18,97 @@ DATA_DIR.mkdir(exist_ok=True)
 MODEL_DIR.mkdir(exist_ok=True)
 
 
-def train_classifier(csv_name, model_name, features, target, min_rows=10):
+def train_classifier(
+    csv_name,
+    model_name,
+    features,
+    target,
+    min_rows=10
+):
     """تدريب نموذج تصنيف باستخدام بيانات CSV."""
 
     file_path = DATA_DIR / csv_name
 
     if not file_path.exists():
+        print(
+            f'AI Training Error: File not found: {csv_name}',
+            flush=True
+        )
         return None
 
-    data = pd.read_csv(file_path)
+    try:
+        data = pd.read_csv(file_path)
 
-    required = features + [target]
+        required = features + [target]
 
-    if not all(column in data.columns for column in required):
+        if not all(column in data.columns for column in required):
+            print(
+                f'AI Training Error: Missing columns in {csv_name}',
+                flush=True
+            )
+            return None
+
+        data = data[required].dropna()
+
+        if len(data) < min_rows:
+            print(
+                f'AI Training Error: Insufficient rows in {csv_name}',
+                flush=True
+            )
+            return None
+
+        if data[target].nunique() < 2:
+            print(
+                f'AI Training Error: Target has only one class in {csv_name}',
+                flush=True
+            )
+            return None
+
+        X = data[features]
+        y = data[target]
+
+        model = RandomForestClassifier(
+            n_estimators=100,
+            max_depth=8,
+            random_state=42,
+            class_weight='balanced',
+            n_jobs=1
+        )
+
+        model.fit(X, y)
+
+        model_path = MODEL_DIR / model_name
+
+        joblib.dump(
+            {
+                'model': model,
+                'features': features,
+                'target': target
+            },
+            model_path,
+            compress=3
+        )
+
+        # تحديث النموذج المحفوظ في الذاكرة
+        _load_model_cached.cache_clear()
+
+        del data, X, y, model
+
+        gc.collect()
+
+        # إعادة تحميل النموذج بعد التدريب
+        return load_model(model_name)['model']
+
+    except Exception as error:
+        print(
+            f'AI Training Error ({model_name}): {error}',
+            flush=True
+        )
+        gc.collect()
         return None
 
-    data = data[required].dropna()
 
-    if len(data) < min_rows:
-        return None
-
-    if data[target].nunique() < 2:
-        return None
-
-    X = data[features]
-    y = data[target]
-
-    model = RandomForestClassifier(
-        n_estimators=150,
-        max_depth=8,
-        random_state=42,
-        class_weight='balanced',
-        n_jobs=1
-    )
-
-    model.fit(X, y)
-
-    model_path = MODEL_DIR / model_name
-
-    joblib.dump(
-        {
-            'model': model,
-            'features': features,
-            'target': target
-        },
-        model_path
-    )
-
-    # إلغاء النسخة القديمة من الذاكرة بعد إعادة التدريب
-    _load_model_cached.cache_clear()
-
-    return model
-
-
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=4)
 def _load_model_cached(model_name, modified_time):
     """تحميل النموذج مرة واحدة وتخزينه مؤقتاً."""
 
@@ -89,9 +128,20 @@ def load_model(model_name):
     if not model_path.exists():
         return None
 
-    modified_time = model_path.stat().st_mtime_ns
+    try:
+        modified_time = model_path.stat().st_mtime_ns
 
-    return _load_model_cached(model_name, modified_time)
+        return _load_model_cached(
+            model_name,
+            modified_time
+        )
+
+    except Exception as error:
+        print(
+            f'AI Model Loading Error ({model_name}): {error}',
+            flush=True
+        )
+        return None
 
 
 def predict_probability(model_name, values):
@@ -102,12 +152,12 @@ def predict_probability(model_name, values):
     if saved is None:
         return None
 
-    model = saved['model']
-    features = saved['features']
-
     try:
+        model = saved['model']
+        features = saved['features']
+
         X = pd.DataFrame(
-            [values],
+            [[values.get(feature, 0) for feature in features]],
             columns=features
         )
 
@@ -118,12 +168,22 @@ def predict_probability(model_name, values):
 
         for index, class_name in enumerate(classes):
             result[str(class_name)] = round(
-                float(probabilities[index]), 4
+                float(probabilities[index]),
+                4
             )
 
         return result
 
     except (ValueError, TypeError, KeyError) as error:
-        print(f'AI Prediction Error ({model_name}): {error}')
+        print(
+            f'AI Prediction Error ({model_name}): {error}',
+            flush=True
+        )
         return None
 
+    except Exception as error:
+        print(
+            f'Unexpected AI Error ({model_name}): {error}',
+            flush=True
+        )
+        return None
