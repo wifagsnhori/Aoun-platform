@@ -1,5 +1,5 @@
 
-from django.test import TestCase, RequestFactory
+from django.test import TestCase, RequestFactory, Client, override_settings
 from django.http import HttpResponse
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
@@ -13,6 +13,7 @@ from tenants.context import (
     has_tenant_context,
 )
 from tenants.middleware import TenantMiddleware
+from tenants.admin_middleware import AdminRoleMiddleware
 
 
 User = get_user_model()
@@ -183,7 +184,7 @@ class TenantMiddlewareTests(TenantTestBase):
         self.assertEqual(response.status_code, 200)
         self.assertIsNone(tenant_id)
 
-    def test_employee_without_organization_gets_no_tenant(self):
+    def test_employee_without_organization_is_forbidden(self):
         employee = User.objects.create_user(
             username="employee_without_org",
             password="TestPassword123",
@@ -192,16 +193,16 @@ class TenantMiddlewareTests(TenantTestBase):
 
         response, tenant_id = self.run_middleware(employee)
 
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 403)
         self.assertIsNone(tenant_id)
 
-    def test_inactive_tenant_is_not_assigned(self):
+    def test_inactive_tenant_is_forbidden(self):
         self.tenant1.is_active = False
         self.tenant1.save()
 
         response, tenant_id = self.run_middleware(self.employee1)
 
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 403)
         self.assertIsNone(tenant_id)
 
     def test_tenant_context_is_reset_after_request(self):
@@ -209,11 +210,6 @@ class TenantMiddlewareTests(TenantTestBase):
 
         self.assertIsNone(get_current_tenant_id())
         self.assertFalse(has_tenant_context())
-
-
-from django.test import RequestFactory
-from django.http import HttpResponse
-from tenants.admin_middleware import AdminRoleMiddleware
 
 
 class AdminRoleMiddlewareTests(TenantTestBase):
@@ -273,9 +269,6 @@ class AdminRoleMiddlewareTests(TenantTestBase):
     def test_sponsor_cannot_access_admin_panel(self):
         response = self.check_admin_access(self.sponsor)
         self.assertEqual(response.status_code, 403)
-
-
-from django.test import Client, override_settings
 
 
 @override_settings(
@@ -352,5 +345,3 @@ class AdminIntegrationTests(TenantTestBase):
         response = self.client.get('/admin/')
 
         self.assertEqual(response.status_code, 302)
-
-
