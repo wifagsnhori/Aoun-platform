@@ -7,6 +7,14 @@ import pandas as pd
 import joblib
 
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix,
+)
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -25,7 +33,7 @@ def train_classifier(
     target,
     min_rows=10
 ):
-    """تدريب نموذج تصنيف باستخدام بيانات CSV."""
+    """تدريب النموذج وتقييم كفاءته وحفظ نتائج التقييم."""
 
     file_path = DATA_DIR / csv_name
 
@@ -67,6 +75,180 @@ def train_classifier(
         X = data[features]
         y = data[target]
 
+        # تقسيم البيانات إلى 80% تدريب و20% اختبار
+        class_counts = y.value_counts()
+
+        stratify_data = (
+            y if class_counts.min() >= 2 else None
+        )
+
+        X_train, X_test, y_train, y_test = train_test_split(
+            X,
+            y,
+            test_size=0.20,
+            random_state=42,
+            stratify=stratify_data
+        )
+
+        # إنشاء نموذج التقييم
+        evaluation_model = RandomForestClassifier(
+            n_estimators=100,
+            max_depth=8,
+            random_state=42,
+            class_weight='balanced',
+            n_jobs=1
+        )
+
+        # التدريب على بيانات التدريب فقط
+        evaluation_model.fit(
+            X_train,
+            y_train
+        )
+
+        # التنبؤ ببيانات الاختبار
+        predictions = evaluation_model.predict(X_test)
+
+        labels = sorted(
+            y.unique().tolist(),
+            key=str
+        )
+
+        # حساب مقاييس الكفاءة
+        metrics = {
+            'accuracy': round(
+                accuracy_score(y_test, predictions),
+                4
+            ),
+            'precision_weighted': round(
+                precision_score(
+                    y_test,
+                    predictions,
+                    average='weighted',
+                    zero_division=0
+                ),
+                4
+            ),
+            'recall_weighted': round(
+                recall_score(
+                    y_test,
+                    predictions,
+                    average='weighted',
+                    zero_division=0
+                ),
+                4
+            ),
+            'f1_weighted': round(
+                f1_score(
+                    y_test,
+                    predictions,
+                    average='weighted',
+                    zero_division=0
+                ),
+                4
+            ),
+            'precision_macro': round(
+                precision_score(
+                    y_test,
+                    predictions,
+                    average='macro',
+                    zero_division=0
+                ),
+                4
+            ),
+            'recall_macro': round(
+                recall_score(
+                    y_test,
+                    predictions,
+                    average='macro',
+                    zero_division=0
+                ),
+                4
+            ),
+            'f1_macro': round(
+                f1_score(
+                    y_test,
+                    predictions,
+                    average='macro',
+                    zero_division=0
+                ),
+                4
+            ),
+            'confusion_matrix': confusion_matrix(
+                y_test,
+                predictions,
+                labels=labels
+            ).tolist(),
+            'classes': [
+                str(label) for label in labels
+            ],
+            'training_samples': int(len(X_train)),
+            'testing_samples': int(len(X_test)),
+            'total_samples': int(len(data))
+        }
+
+        # طباعة نتائج التقييم
+        print(
+            f'\n========== AI MODEL EVALUATION: {model_name} ==========',
+            flush=True
+        )
+
+        print(
+            f"Accuracy: {metrics['accuracy']}",
+            flush=True
+        )
+
+        print(
+            f"Precision (Weighted): {metrics['precision_weighted']}",
+            flush=True
+        )
+
+        print(
+            f"Recall (Weighted): {metrics['recall_weighted']}",
+            flush=True
+        )
+
+        print(
+            f"F1-Score (Weighted): {metrics['f1_weighted']}",
+            flush=True
+        )
+
+        print(
+            f"Precision (Macro): {metrics['precision_macro']}",
+            flush=True
+        )
+
+        print(
+            f"Recall (Macro): {metrics['recall_macro']}",
+            flush=True
+        )
+
+        print(
+            f"F1-Score (Macro): {metrics['f1_macro']}",
+            flush=True
+        )
+
+        print(
+            f"Confusion Matrix: {metrics['confusion_matrix']}",
+            flush=True
+        )
+
+        print(
+            f"Training Samples: {metrics['training_samples']}",
+            flush=True
+        )
+
+        print(
+            f"Testing Samples: {metrics['testing_samples']}",
+            flush=True
+        )
+
+        print(
+            '=====================================================\n',
+            flush=True
+        )
+
+        # إعادة تدريب النموذج على كامل البيانات
+        # للاستفادة من جميع السجلات بعد انتهاء التقييم.
         model = RandomForestClassifier(
             n_estimators=100,
             max_depth=8,
@@ -79,24 +261,35 @@ def train_classifier(
 
         model_path = MODEL_DIR / model_name
 
+        # حفظ النموذج وخصائصه ومقاييس تقييمه
         joblib.dump(
             {
                 'model': model,
                 'features': features,
-                'target': target
+                'target': target,
+                'metrics': metrics
             },
             model_path,
             compress=3
         )
 
-        # تحديث النموذج المحفوظ في الذاكرة
         _load_model_cached.cache_clear()
 
-        del data, X, y, model
+        del (
+            data,
+            X,
+            y,
+            X_train,
+            X_test,
+            y_train,
+            y_test,
+            evaluation_model,
+            predictions,
+            model
+        )
 
         gc.collect()
 
-        # إعادة تحميل النموذج بعد التدريب
         return load_model(model_name)['model']
 
     except Exception as error:
@@ -142,6 +335,17 @@ def load_model(model_name):
             flush=True
         )
         return None
+
+
+def get_model_metrics(model_name):
+    """استرجاع مقاييس تقييم النموذج المحفوظ."""
+
+    saved = load_model(model_name)
+
+    if saved is None:
+        return None
+
+    return saved.get('metrics')
 
 
 def predict_probability(model_name, values):
