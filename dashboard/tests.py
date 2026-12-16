@@ -2,7 +2,8 @@
 from datetime import date
 from unittest.mock import patch
 
-from django.test import TestCase
+from django.conf import settings
+from django.test import TestCase, override_settings
 from django.contrib.auth import get_user_model
 
 from organizations.models import Organization
@@ -158,6 +159,14 @@ class DashboardTenantIsolationTests(TestCase):
         self.assertEqual(inactive_decision["value"], 2)
 
 
+@override_settings(
+    STORAGES={
+        **settings.STORAGES,
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        },
+    }
+)
 class AIAnalysisAccessTests(TestCase):
 
     def setUp(self):
@@ -218,28 +227,21 @@ class AIAnalysisAccessTests(TestCase):
 
     def test_anonymous_user_cannot_access_ai_analysis(self):
         response = self.client.get("/ai-analysis/")
-
         self.assertEqual(response.status_code, 302)
 
     def test_sponsor_cannot_access_ai_analysis(self):
         self.client.force_login(self.sponsor)
-
         response = self.client.get("/ai-analysis/")
-
         self.assertEqual(response.status_code, 403)
 
     def test_manager_can_access_ai_analysis(self):
         self.client.force_login(self.manager)
-
         response = self.client.get("/ai-analysis/")
-
         self.assertEqual(response.status_code, 200)
 
     def test_admin_can_access_ai_analysis(self):
         self.client.force_login(self.admin)
-
         response = self.client.get("/ai-analysis/")
-
         self.assertEqual(response.status_code, 200)
 
     def test_manager_analysis_uses_only_own_organization(self):
@@ -275,7 +277,6 @@ class AIAnalysisAccessTests(TestCase):
             )
 
         self.assertEqual(response.status_code, 302)
-
         analysis_mock.assert_called_once()
 
         organization, orphans, sponsors, sponsorships = (
@@ -291,4 +292,3 @@ class AIAnalysisAccessTests(TestCase):
         self.assertFalse(
             orphans.filter(pk=self.orphan2.pk).exists()
         )
-
