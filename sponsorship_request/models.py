@@ -1,9 +1,9 @@
 
-
 import uuid
 
 from django.db import models
 from django.core.validators import MinValueValidator
+from django.core.exceptions import ValidationError
 
 
 class SponsorshipRequest(models.Model):
@@ -129,25 +129,38 @@ class SponsorshipRequest(models.Model):
 
     def clean(self):
         super().clean()
+        errors = {}
 
         if (
             self.preferred_age_min is not None
             and self.preferred_age_max is not None
             and self.preferred_age_min > self.preferred_age_max
         ):
-            from django.core.exceptions import ValidationError
-
-            raise ValidationError({
-                'preferred_age_max': 'أكبر عمر يجب ألا يقل عن أقل عمر.'
-            })
+            errors['preferred_age_max'] = (
+                'أكبر عمر يجب ألا يقل عن أقل عمر.'
+            )
 
         if self.orphan_id and self.organization_id:
             if self.orphan.organization_id != self.organization_id:
-                from django.core.exceptions import ValidationError
+                errors['orphan'] = 'اليتيم لا يتبع للجمعية المحددة.'
 
-                raise ValidationError({
-                    'orphan': 'اليتيم لا يتبع للجمعية المحددة.'
-                })
+        if self.sponsor_id and self.organization_id:
+            sponsor_belongs = (
+                self.sponsor.organization_id == self.organization_id
+                or self.sponsor.organizations.filter(
+                    pk=self.organization_id
+                ).exists()
+            )
+
+            if not sponsor_belongs:
+                errors['sponsor'] = 'الكفيل غير مرتبط بهذه الجمعية.'
+
+        if errors:
+            raise ValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"طلب {self.applicant_name} - {self.request_number}"
