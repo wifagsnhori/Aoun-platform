@@ -186,7 +186,9 @@ class SponsorshipRequestForm(forms.ModelForm):
             ('ANY', 'لا فرق'),
         ]
 
-        self.fields['organization'].queryset = Organization.objects.all()
+        self.fields['organization'].queryset = (
+            Organization.objects.filter(status='ACTIVE')
+        )
 
         active_sponsorships = Sponsorship.objects.filter(
             orphan_id=OuterRef('pk'),
@@ -202,6 +204,29 @@ class SponsorshipRequestForm(forms.ModelForm):
         ).select_related(
             'organization'
         ).order_by('full_name')
+
+        # تحديد الجمعية حسب مصدر الطلب
+        selected_organization = None
+
+        if self.public_organization:
+            selected_organization = self.public_organization
+
+        elif (
+            user
+            and user.is_authenticated
+            and user.role != 'ADMIN'
+        ):
+            if user.organization_id:
+                selected_organization = user.organization
+
+        elif self.is_bound:
+            organization_id = self.data.get('organization')
+
+            if organization_id:
+                selected_organization = Organization.objects.filter(
+                    pk=organization_id,
+                    status='ACTIVE'
+                ).first()
 
         # بيانات الكفيل المسجل
         if (
@@ -229,7 +254,9 @@ class SponsorshipRequestForm(forms.ModelForm):
                     )
 
                 applicant_values = {
-                    'applicant_name': user.get_full_name() or user.username,
+                    'applicant_name': (
+                        user.get_full_name() or user.username
+                    ),
                     'applicant_phone': phone,
                     'applicant_email': user.email or '',
                 }
@@ -237,6 +264,11 @@ class SponsorshipRequestForm(forms.ModelForm):
             for field_name, value in applicant_values.items():
                 self.fields[field_name].initial = value
                 self.fields[field_name].disabled = True
+
+            # الكفيل يجب أن يحدد الجمعية
+            self.fields['organization'].required = (
+                self.public_organization is None
+            )
 
         # تقييد الموظفين بالجمعية المرتبطة بحساباتهم
         elif (
@@ -253,7 +285,8 @@ class SponsorshipRequestForm(forms.ModelForm):
             else:
                 self.fields['organization'].queryset = (
                     Organization.objects.filter(
-                        pk=user.organization_id
+                        pk=user.organization_id,
+                        status='ACTIVE'
                     )
                 )
 
@@ -286,11 +319,25 @@ class SponsorshipRequestForm(forms.ModelForm):
                 organization_id=self.public_organization.pk
             )
 
+        # منع الزائر والكفيل من عرض أيتام المنصة قبل تحديد الجمعية
+        requires_organization = (
+            not user
+            or not user.is_authenticated
+            or user.role == 'SPONSOR'
+        )
+
+        if (
+            requires_organization
+            and not self.public_organization
+            and not selected_organization
+        ):
+            available_orphans = Orphan.objects.none()
+
         # تصفية الأيتام حسب نتائج المطابقة
         if self.is_bound:
             try:
                 amount_value = self.data.get('monthly_amount', '')
-                monthly_amount = Decimal(amount_value)
+                monthly_amount = Decimal(amount_value or '0')
 
                 age_min_value = self.data.get('preferred_age_min')
                 age_max_value = self.data.get('preferred_age_max')
@@ -305,24 +352,17 @@ class SponsorshipRequestForm(forms.ModelForm):
 
                 preferred_gender = self.data.get('preferred_gender')
 
-                if self.public_organization:
-                    organization = self.public_organization
-                else:
-                    organization_id = self.data.get('organization')
-
-                    organization = None
-
-                    if organization_id:
-                        organization = Organization.objects.filter(
-                            pk=organization_id
-                        ).first()
+                organization = selected_organization
 
                 if (
                     monthly_amount > 0
                     and (
-                        self.public_organization
-                        or not self.data.get('organization')
-                        or organization
+                        organization is not None
+                        or (
+                            user
+                            and user.is_authenticated
+                            and user.role == 'ADMIN'
+                        )
                     )
                 ):
                     matching_orphans = get_available_orphans(
@@ -342,8 +382,11 @@ class SponsorshipRequestForm(forms.ModelForm):
                         pk__in=matching_ids
                     )
 
+                elif requires_organization:
+                    available_orphans = Orphan.objects.none()
+
             except (ValueError, TypeError, InvalidOperation):
-                pass
+                available_orphans = Orphan.objects.none()
 
         self.fields['orphan'].queryset = available_orphans
 
@@ -353,7 +396,6 @@ class SponsorshipRequestForm(forms.ModelForm):
         organization = cleaned_data.get('organization')
         orphan = cleaned_data.get('orphan')
 
-        # الجمعية المحددة في رابط الصفحة العامة لها الأولوية
         if self.public_organization:
             organization = self.public_organization
             cleaned_data['organization'] = organization
@@ -415,7 +457,20 @@ class SponsorshipRequestForm(forms.ModelForm):
                 organization = self.user.organization
                 cleaned_data['organization'] = organization
 
-        # لا نسمح لتحديد الموظف بتجاوز الجمعية القادمة من الصفحة العامة
+        # الزائر والكفيل يجب أن يحددا جمعية
+        requires_organization = (
+            not self.user
+            or not self.user.is_authenticated
+            or self.user.role == 'SPONSOR'
+        )
+
+        if requires_organization and not organization:
+            self.add_error(
+                'organization',
+                'يرجى اختيار الجمعية أولاً.'
+            )
+            return cleaned_data
+
         if self.public_organization:
             organization = self.public_organization
             cleaned_data['organization'] = organization
@@ -537,4 +592,3 @@ class SponsorshipRequestForm(forms.ModelForm):
             instance.save()
 
         return instance
-
