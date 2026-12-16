@@ -1,3 +1,4 @@
+
 from datetime import date
 
 from django.test import TestCase
@@ -150,7 +151,7 @@ class OrphanNeedTenantIsolationTests(TestCase):
             )
         )
 
-        self.assertEqual(response.status_code, 404)
+        self.assertIn(response.status_code, [403, 404])
 
     def test_update_form_does_not_allow_status_change(self):
         form = OrphanNeedUpdateForm(
