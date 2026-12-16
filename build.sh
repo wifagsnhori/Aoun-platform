@@ -25,6 +25,9 @@ python manage.py check_duplicate_orphans
 echo "Running sponsors isolation tests..."
 python manage.py test sponsors --verbosity 2
 
+echo "Running sponsorship request isolation tests..."
+python manage.py test sponsorship_request --verbosity 2
+
 echo "Collecting static files..."
 python manage.py collectstatic --noinput
 
