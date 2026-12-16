@@ -25,6 +25,7 @@ python manage.py check_duplicate_orphans
 echo "6. Running ALL Multi-Tenancy tests..."
 python manage.py test \
     tenants \
+    organizations \
     orphan_needs \
     orphans \
     sponsors \
