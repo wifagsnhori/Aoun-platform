@@ -1,3 +1,6 @@
+
+from django.db.models import Q
+
 from orphans.models import Orphan
 from sponsors.models import Sponsor
 from sponsorships.models import Sponsorship
@@ -13,32 +16,42 @@ def generate_decisions(organization=None):
     payments = Payment.objects.all()
     needs = OrphanNeed.objects.all()
 
-    # عزل بيانات الجمعيات
+    # عزل بيانات الجمعية مع دعم الكفلاء المشتركين
     if organization is not None:
         orphans = orphans.filter(organization=organization)
-        sponsors = sponsors.filter(organization=organization)
-        sponsorships = sponsorships.filter(organization=organization)
-        payments = payments.filter(organization=organization)
-        needs = needs.filter(orphan__organization=organization)
+
+        sponsors = sponsors.filter(
+            Q(organization=organization) |
+            Q(organizations=organization)
+        ).distinct()
+
+        sponsorships = sponsorships.filter(
+            organization=organization
+        )
+        payments = payments.filter(
+            organization=organization
+        )
+        needs = needs.filter(
+            orphan__organization=organization
+        )
 
     decisions = []
 
-    # حساب المؤشرات
     unsponsored = orphans.exclude(
         sponsorships__status='ACTIVE'
     ).distinct().count()
 
     pending_needs = needs.filter(status='PENDING').count()
-
     failed_payments = payments.filter(status='FAILED').count()
-
     pending_payments = payments.filter(status='PENDING').count()
 
     inactive_sponsors = sponsors.exclude(
+        sponsorships__organization=organization,
+        sponsorships__status='ACTIVE',
+    ).distinct().count() if organization else sponsors.exclude(
         sponsorships__status='ACTIVE'
     ).distinct().count()
 
-    # الأيتام غير المكفولين
     if unsponsored > 0:
         decisions.append({
             'title': 'الأيتام غير المكفولين',
@@ -48,7 +61,6 @@ def generate_decisions(organization=None):
             'priority': 'مرتفعة'
         })
 
-    # الاحتياجات المعلقة
     if pending_needs > 0:
         decisions.append({
             'title': 'الاحتياجات المعلقة',
@@ -58,7 +70,6 @@ def generate_decisions(organization=None):
             'priority': 'مرتفعة'
         })
 
-    # المدفوعات الفاشلة
     if failed_payments > 0:
         decisions.append({
             'title': 'المدفوعات الفاشلة',
@@ -68,7 +79,6 @@ def generate_decisions(organization=None):
             'priority': 'متوسطة'
         })
 
-    # المدفوعات المعلقة
     if pending_payments > 0:
         decisions.append({
             'title': 'المدفوعات المعلقة',
@@ -78,7 +88,6 @@ def generate_decisions(organization=None):
             'priority': 'متوسطة'
         })
 
-    # الكفلاء غير النشطين
     if inactive_sponsors > 0:
         decisions.append({
             'title': 'الكفلاء غير النشطين',
@@ -88,7 +97,6 @@ def generate_decisions(organization=None):
             'priority': 'متوسطة'
         })
 
-    # عدم وجود مشكلات
     if not decisions:
         decisions.append({
             'title': 'الوضع العام',
