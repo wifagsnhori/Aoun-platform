@@ -6,6 +6,7 @@ from accounts.models import User
 from organizations.models import Organization
 from sponsors.models import Sponsor
 from sponsors.views import get_sponsor_queryset
+from tenants.models import Tenant
 
 
 class SponsorTenantIsolationTests(TestCase):
@@ -23,6 +24,14 @@ class SponsorTenantIsolationTests(TestCase):
             address="أم درمان",
             phone="0922222222",
             email="sponsor_org2@example.com",
+        )
+
+        # إنشاء Tenant نشط لكل جمعية
+        self.tenant1 = Tenant.objects.create(
+            organization=self.org1
+        )
+        self.tenant2 = Tenant.objects.create(
+            organization=self.org2
         )
 
         self.employee = User.objects.create_user(
