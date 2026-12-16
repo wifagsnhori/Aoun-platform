@@ -9,6 +9,9 @@ pip install -r requirements.txt
 echo "Applying database migrations..."
 python manage.py migrate --noinput
 
+echo "Running Multi-Tenancy tests..."
+python manage.py test tenants --verbosity 2
+
 echo "Creating tenants for existing organizations..."
 python manage.py create_tenants
 
