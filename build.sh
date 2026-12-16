@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 
 set -o errexit
@@ -12,6 +11,12 @@ python manage.py migrate --noinput
 echo "Running Multi-Tenancy tests..."
 python manage.py test tenants --verbosity 2
 
+echo "Running orphan needs isolation tests..."
+python manage.py test orphan_needs --verbosity 2
+
+echo "Running orphans isolation tests..."
+python manage.py test orphans --verbosity 2
+
 echo "Creating tenants for existing organizations..."
 python manage.py create_tenants
 
@@ -22,6 +27,3 @@ echo "Collecting static files..."
 python manage.py collectstatic --noinput
 
 echo "Build completed successfully."
-python manage.py test orphan_needs --verbosity 2
-
-python manage.py test orphans --verbosity 2
