@@ -22,6 +22,8 @@ python manage.py create_tenants
 
 echo "Checking duplicate orphan records..."
 python manage.py check_duplicate_orphans
+echo "Running sponsors isolation tests..."
+python manage.py test sponsors --verbosity 2
 
 echo "Collecting static files..."
 python manage.py collectstatic --noinput
