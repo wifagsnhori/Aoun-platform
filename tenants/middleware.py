@@ -8,7 +8,7 @@ from .models import Tenant
 class TenantMiddleware:
     """
     تحديد المستأجر الحالي ومنع موظفي الجمعيات
-    من العمل دون مستأجر نشط.
+    غير المرتبطة بمستأجر نشط أو جمعية موقوفة.
     """
 
     EMPLOYEE_ROLES = {
@@ -35,16 +35,15 @@ class TenantMiddleware:
                     None,
                 )
 
-                # الموظف يجب أن يكون مرتبطاً بجمعية.
                 if not organization_id:
                     return HttpResponseForbidden(
                         "حسابك غير مرتبط بجمعية. "
                         "يرجى التواصل مع مدير النظام."
                     )
 
-                # يجب أن تكون للجمعية هوية مستأجر نشطة.
                 tenant_id = Tenant.objects.filter(
                     organization_id=organization_id,
+                    organization__status="ACTIVE",
                     is_active=True,
                 ).values_list(
                     "id",
@@ -53,8 +52,8 @@ class TenantMiddleware:
 
                 if tenant_id is None:
                     return HttpResponseForbidden(
-                        "جمعيتك غير مفعّلة في نظام تعدد المستأجرين. "
-                        "يرجى التواصل مع مدير النظام."
+                        "جمعيتك غير نشطة أو غير مفعّلة "
+                        "في نظام تعدد المستأجرين."
                     )
 
         token = set_current_tenant(tenant_id)
